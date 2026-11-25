@@ -3,6 +3,8 @@
 #include <QCoreApplication>
 #include <QMouseEvent>
 #include <QKeyEvent>
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 #include "settings.h"
 #include "shapes/primitives.h"
@@ -38,8 +40,8 @@ void Realtime::finish() {
     this->makeCurrent();
 
     // Students: anything requiring OpenGL calls when the program exits should be done here
-    for (ShapeBuffer &buffer : m_shapeBuffers) {
-        buffer.destroy();
+    for (auto &lods : m_shapeBuffers) {
+        for (ShapeBuffer &buffer : lods) buffer.destroy();
     }
     glDeleteProgram(m_shader);
 
@@ -83,11 +85,8 @@ void Realtime::initializeGL() {
     m_uniforms.cSpecular = glGetUniformLocation(m_shader, "cSpecular");
     m_uniforms.shininess = glGetUniformLocation(m_shader, "shininess");
 
-    std::cout << "uniform locs: model=" << m_uniforms.model << " view=" << m_uniforms.view
-              << " proj=" << m_uniforms.proj << " diffuse=" << m_uniforms.cDiffuse << std::endl;
-
-    for (ShapeBuffer &buffer : m_shapeBuffers) {
-        buffer.create();
+    for (auto &lods : m_shapeBuffers) {
+        for (ShapeBuffer &buffer : lods) buffer.create();
     }
 
     m_camera.setAspectRatio(float(size().width()) / float(size().height()));
@@ -109,6 +108,9 @@ void Realtime::paintGL() {
     glm::vec3 camPos = m_camera.getPosition();
     glUniform3fv(m_uniforms.cameraPos, 1, &camPos[0]);
 
+    // Extra credit 3: wireframe view, to make tessellation/LOD changes visible
+    glPolygonMode(GL_FRONT_AND_BACK, settings.extraCredit3 ? GL_LINE : GL_FILL);
+
     for (const DrawObject &obj : m_objects) {
         glUniformMatrix4fv(m_uniforms.model, 1, GL_FALSE, &obj.modelMatrix[0][0]);
         glUniformMatrix3fv(m_uniforms.normal, 1, GL_FALSE, &obj.normalMatrix[0][0]);
@@ -117,12 +119,11 @@ void Realtime::paintGL() {
         glUniform3fv(m_uniforms.cSpecular, 1, &obj.material.cSpecular[0]);
         glUniform1f(m_uniforms.shininess, obj.material.shininess);
 
-        m_shapeBuffers[obj.shapeIndex].draw();
+        int lod = settings.extraCredit1 ? lodLevel(obj) : 0;
+        m_shapeBuffers[obj.shapeIndex][lod].draw();
     }
 
-    GLenum e = glGetError();
-    if (e != GL_NO_ERROR) std::cout << "GL error: " << e << std::endl;
-
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glUseProgram(0);
 }
 
@@ -144,7 +145,6 @@ void Realtime::sceneChanged() {
 }
 
 void Realtime::settingsChanged() {
-
     // MainWindow sets its initial slider values before the GL context exists.
     // Those values live in `settings` and are picked up in initializeGL().
     if (m_glInitialized) {
@@ -155,6 +155,8 @@ void Realtime::settingsChanged() {
     }
     update(); // asks for a PaintGL() call to occur
 }
+
+// ================== Scene setup helpers
 
 int Realtime::shapeIndex(PrimitiveType type) {
     switch (type) {
@@ -183,17 +185,19 @@ void Realtime::loadScene() {
             continue;
         }
         glm::mat3 normalMatrix = glm::inverse(glm::transpose(glm::mat3(shape.ctm)));
-        m_objects.push_back({index, shape.ctm, normalMatrix, shape.primitive.material});
+        glm::vec3 center = glm::vec3(shape.ctm * glm::vec4(0.f, 0.f, 0.f, 1.f));
+        // Every primitive fits in a sphere of radius sqrt(3)/2 (the cube's corners);
+        // scale that by the largest axis scale in the CTM.
+        float maxScale = std::max({glm::length(glm::vec3(shape.ctm[0])),
+                                   glm::length(glm::vec3(shape.ctm[1])),
+                                   glm::length(glm::vec3(shape.ctm[2]))});
+        float radius = 0.866f * maxScale;
+        m_objects.push_back({index, shape.ctm, normalMatrix, shape.primitive.material, center, radius});
     }
 
     m_camera.setFromScene(m_renderData.cameraData);
     uploadSceneUniforms();
-
-    glm::vec3 p = m_camera.getPosition();
-    std::cout << "objects=" << m_objects.size() << " lights=" << m_renderData.lights.size()
-              << " camera=(" << p.x << "," << p.y << "," << p.z << ")"
-              << " near=" << settings.nearPlane << " far=" << settings.farPlane << std::endl;
-
+    updateTessellation(); // object count may have changed (count-based LOD)
     m_sceneLoaded = true;
 }
 
@@ -231,19 +235,66 @@ void Realtime::uploadSceneUniforms() {
 }
 
 void Realtime::updateTessellation() {
-    if (settings.shapeParameter1 == m_param1 && settings.shapeParameter2 == m_param2) return;
-    m_param1 = settings.shapeParameter1;
-    m_param2 = settings.shapeParameter2;
+    TessellationKey key;
+    key.param1      = settings.shapeParameter1;
+    key.param2      = settings.shapeParameter2;
+    key.distanceLod = settings.extraCredit1;
+    key.countLod    = settings.extraCredit2;
+    key.objectCount = key.countLod ? m_objects.size() : 0;
+    if (key == m_tessKey) return;
+    m_tessKey = key;
 
-    for (int i = 0; i < kNumShapeTypes; i++) {
-        m_shapeBuffers[i].upload(m_shapes[i]->generate(m_param1, m_param2));
+    // Extra credit 2: object-count LOD. Triangles per shape grow with
+    // param1 * param2, so scaling each parameter by sqrt(budget / count)
+    // keeps the scene's total triangle count roughly constant once it has
+    // more than kObjectBudget objects.
+    float countScale = 1.f;
+    if (key.countLod && key.objectCount > size_t(kObjectBudget)) {
+        countScale = std::sqrt(float(kObjectBudget) / float(key.objectCount));
     }
+    int base1 = std::max(1, int(std::lround(key.param1 * countScale)));
+    int base2 = std::max(1, int(std::lround(key.param2 * countScale)));
+
+    // Extra credit 1: distance LOD. Level L uses 1/2^L of the base parameters.
+    // Levels that are not in use are emptied so they hold no memory.
+    int levels = key.distanceLod ? kNumLodLevels : 1;
+    for (int i = 0; i < kNumShapeTypes; i++) {
+        for (int lod = 0; lod < kNumLodLevels; lod++) {
+            if (lod < levels) {
+                int p1 = std::max(1, base1 >> lod);
+                int p2 = std::max(1, base2 >> lod);
+                m_shapeBuffers[i][lod].upload(m_shapes[i]->generate(p1, p2));
+            } else {
+                m_shapeBuffers[i][lod].upload({});
+            }
+        }
+    }
+
+    std::cout << "Tessellation: sliders (" << key.param1 << ", " << key.param2 << ")";
+    if (key.countLod) {
+        std::cout << " -> count LOD (" << base1 << ", " << base2 << ") for "
+                  << key.objectCount << " objects";
+    }
+    if (key.distanceLod) {
+        std::cout << " -> distance LOD levels (" << base1 << "," << base2 << ") ("
+                  << std::max(1, base1 >> 1) << "," << std::max(1, base2 >> 1) << ") ("
+                  << std::max(1, base1 >> 2) << "," << std::max(1, base2 >> 2) << ")";
+    }
+    std::cout << std::endl;
 }
 
-
+// Extra credit 1: choose a detail level from the object's apparent size,
+// i.e. its bounding radius divided by its distance from the camera.
+int Realtime::lodLevel(const DrawObject &obj) const {
+    float distance = glm::length(obj.center - m_camera.getPosition());
+    if (distance <= obj.radius) return 0;          // camera is inside / touching it
+    float apparentSize = obj.radius / distance;
+    if (apparentSize > 0.08f) return 0;            // close: full detail
+    if (apparentSize > 0.03f) return 1;            // mid-range: half
+    return 2;                                      // far: quarter
+}
 
 // ================== Camera Movement!
-
 
 void Realtime::keyPressEvent(QKeyEvent *event) {
     m_keyMap[Qt::Key(event->key())] = true;

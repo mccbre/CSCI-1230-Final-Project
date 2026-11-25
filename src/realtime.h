@@ -58,21 +58,37 @@ private:
     // Device Correction Variables
     double m_devicePixelRatio;
 
-    struct DrawObject { int shapeIndex; glm::mat4 modelMatrix; glm::mat3 normalMatrix; SceneMaterial material; };
+    struct DrawObject { int shapeIndex; glm::mat4 modelMatrix; glm::mat3 normalMatrix; SceneMaterial material;
+    glm::vec3 center;        // world-space centre (for distance LOD)
+    float radius;            // world-space bounding-sphere radius (for distance LOD)};
+
+    // Everything the shape buffers depend on; buffers are rebuilt only when it changes
+    struct TessellationKey {
+        int param1 = -1, param2 = -1;
+        bool distanceLod = false, countLod = false;
+        size_t objectCount = 0;  // only meaningful when countLod is on
+        bool operator==(const TessellationKey &) const = default;
+    };
+
     struct UniformLocations { GLint model, normal, view, proj, cameraPos, cAmbient, cDiffuse, cSpecular, shininess; };
 
     void loadScene();
     void uploadSceneUniforms();
     void updateTessellation();
+    int lodLevel(const DrawObject &obj) const;   // extra credit: distance-based LOD
     static int shapeIndex(PrimitiveType type);
 
-    static constexpr int kNumShapeTypes = 4, kMaxLights = 8;
+    static constexpr int kNumShapeTypes = 4; // cube, cone, cylinder, sphere
+    static constexpr int kNumLodLevels = 3;  // full, 1/2, 1/4 tessellation
+    static constexpr int kMaxLights = 8;
+    static constexpr int kObjectBudget = 30; // count LOD starts reducing detail above this
     bool m_glInitialized = false, m_sceneLoaded = false;
-    int m_param1 = -1, m_param2 = -1;
+    TessellationKey m_tessKey;
     GLuint m_shader = 0;
     UniformLocations m_uniforms{};
     std::array<std::unique_ptr<Shape>, kNumShapeTypes> m_shapes;
-    std::array<ShapeBuffer, kNumShapeTypes> m_shapeBuffers;
+    // m_shapeBuffers[type][lod]. Without distance LOD only level 0 holds data.
+    std::array<std::array<ShapeBuffer, kNumLodLevels>, kNumShapeTypes> m_shapeBuffers;
     Camera m_camera;
     RenderData m_renderData;
     std::vector<DrawObject> m_objects;

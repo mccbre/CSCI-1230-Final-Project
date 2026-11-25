@@ -147,17 +147,9 @@ void MainWindow::initialize() {
     farLayout->setLayout(lfar);
 
     // Extra Credit:
-    ec1 = new QCheckBox();
-    ec1->setText(QStringLiteral("Extra Credit 1"));
-    ec1->setChecked(false);
-
-    ec2 = new QCheckBox();
-    ec2->setText(QStringLiteral("Extra Credit 2"));
-    ec2->setChecked(false);
-
-    ec3 = new QCheckBox();
-    ec3->setText(QStringLiteral("Extra Credit 3"));
-    ec3->setChecked(false);
+    ec1->setText(QStringLiteral("EC1: Distance LOD"));
+    ec2->setText(QStringLiteral("EC2: Object-count LOD"));
+    ec3->setText(QStringLiteral("EC3: Wireframe view"));
 
     ec4 = new QCheckBox();
     ec4->setText(QStringLiteral("Extra Credit 4"));
