@@ -41,6 +41,16 @@ add_executable(${PROJECT_NAME}
     src/utils/sceneparser.h
     src/utils/shaderloader.h
     src/utils/aspectratiowidget/aspectratiowidget.hpp
+
+    src/utils/transforms.h
+    src/camera/camera.h
+    src/camera/camera.cpp
+    src/shapes/shape.h
+    src/shapes/shape.cpp
+    src/shapes/primitives.h
+    src/shapes/primitives.cpp
+    src/gl/shapebuffer.h
+    src/gl/shapebuffer.cpp
 )
 
 # GLM: this creates its library and allows you to `#include "glm/..."`

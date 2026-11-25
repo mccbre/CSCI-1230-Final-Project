@@ -13,6 +13,14 @@
 #include <QTime>
 #include <QTimer>
 
+#include <array>
+#include <memory>
+#include <vector>
+#include "camera/camera.h"
+#include "gl/shapebuffer.h"
+#include "shapes/shape.h"
+#include "utils/sceneparser.h"
+
 class Realtime : public QOpenGLWidget
 {
 public:
@@ -49,4 +57,23 @@ private:
 
     // Device Correction Variables
     double m_devicePixelRatio;
+
+    struct DrawObject { int shapeIndex; glm::mat4 modelMatrix; glm::mat3 normalMatrix; SceneMaterial material; };
+    struct UniformLocations { GLint model, normal, view, proj, cameraPos, cAmbient, cDiffuse, cSpecular, shininess; };
+
+    void loadScene();
+    void uploadSceneUniforms();
+    void updateTessellation();
+    static int shapeIndex(PrimitiveType type);
+
+    static constexpr int kNumShapeTypes = 4, kMaxLights = 8;
+    bool m_glInitialized = false, m_sceneLoaded = false;
+    int m_param1 = -1, m_param2 = -1;
+    GLuint m_shader = 0;
+    UniformLocations m_uniforms{};
+    std::array<std::unique_ptr<Shape>, kNumShapeTypes> m_shapes;
+    std::array<ShapeBuffer, kNumShapeTypes> m_shapeBuffers;
+    Camera m_camera;
+    RenderData m_renderData;
+    std::vector<DrawObject> m_objects;
 };
