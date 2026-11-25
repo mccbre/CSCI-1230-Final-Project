@@ -58,9 +58,14 @@ private:
     // Device Correction Variables
     double m_devicePixelRatio;
 
-    struct DrawObject { int shapeIndex; glm::mat4 modelMatrix; glm::mat3 normalMatrix; SceneMaterial material;
-    glm::vec3 center;        // world-space centre (for distance LOD)
-    float radius;            // world-space bounding-sphere radius (for distance LOD)};
+    struct DrawObject {
+        int shapeIndex;
+        glm::mat4 modelMatrix;
+        glm::mat3 normalMatrix;
+        SceneMaterial material;
+        glm::vec3 center;        // world-space centre (for distance LOD)
+        float radius;            // world-space bounding-sphere radius (for distance LOD)
+    };
 
     // Everything the shape buffers depend on; buffers are rebuilt only when it changes
     struct TessellationKey {
