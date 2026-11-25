@@ -61,6 +61,12 @@ https://github.com/BrownCSCI1230/projects_realtime_template/assets/45575415/710f
 Paste your output on top of this comment!
 -->
 
+
+
+https://github.com/user-attachments/assets/dbf05405-25e1-4fe7-b2a7-1eb26e3d1a67
+
+
+
 #### Camera Rotation
 
 _Instructions:_ Load `chess.json`. Take a look around!
@@ -74,6 +80,13 @@ https://github.com/BrownCSCI1230/projects_realtime_template/assets/45575415/a14f
 <!---
 Paste your output on top of this comment!
 -->
+
+
+https://github.com/user-attachments/assets/4bf7e8aa-c219-4c5e-b353-9feb876bd85c
+
+
+
+
 
 ### Design Choices
 
