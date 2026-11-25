@@ -189,7 +189,9 @@ tessellation changes, the console prints the parameters actually used, e.g.
 | Same, EC1 **on**: near spheres keep 20×20, mid-range use 10×10, far use 5×5 | ![](student_outputs/realtime/extra_credit/distance_lod_on_wire.png) |
 | Same, EC1 on, shaded: visually almost identical to full detail | ![](student_outputs/realtime/extra_credit/distance_lod_on.png) |
 | Parameter edge case: sliders at (5, 5), EC1 on: far levels clamp to the shape minimum (sphere 2×3), so nothing disappears | ![](student_outputs/realtime/extra_credit/distance_lod_on_wire_p5.png) |
-| Video: flying down the row with W; spheres gain triangles as the camera approaches | *(paste video here)* |
+| Video: flying down the row with W; spheres gain triangles as the camera approaches | *
+https://github.com/user-attachments/assets/bb40e3f7-8d1e-4641-8ed5-769b1ba68461
+|
 
 #### 2. Adaptive level of detail by object count (checkbox **EC2: Object-count LOD**)
 
