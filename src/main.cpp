@@ -33,6 +33,7 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QScreen>
@@ -110,6 +111,21 @@ std::vector<BatchJob> batchJobs() {
              };
 }
 
+// Scene files are not always directly in scenefiles/realtime/required/ (some
+// live in subfolders). If the expected path is missing, search for the file by
+// name under scenefiles/realtime/, preferring matches inside a "required" folder.
+QString findScene(const QDir &root, const QString &fileName) {
+    QString fallback;
+    QDirIterator it(root.absoluteFilePath("scenefiles/realtime"), {fileName},
+                    QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        QString path = it.next();
+        if (path.contains("/required/")) return path;
+        if (fallback.isEmpty()) fallback = path;
+    }
+    return fallback;
+}
+
 void processEventsFor(int ms) {
     QElapsedTimer t;
     t.start();
@@ -130,9 +146,14 @@ int runBatch(const QString &repoRoot) {
         return 1;
     }
 
-    // Same widget the GUI uses, at the GUI's default 4:3 size
+    // Same widget the GUI uses. Sized so the saved images are exactly
+    // kOutputWidth x kOutputHeight pixels (the size of the course's reference
+    // images and of "Save Image" in the GUI), whatever the screen's
+    // device pixel ratio (e.g. 2 on Retina displays).
+    constexpr int kOutputWidth = 1092, kOutputHeight = 818;
     Realtime realtime;
-    realtime.resize(800, 600);
+    qreal dpr = QGuiApplication::primaryScreen()->devicePixelRatio();
+    realtime.resize(qRound(kOutputWidth / dpr), qRound(kOutputHeight / dpr));
     realtime.show();
 
     // Wait for initializeGL() to run
@@ -144,12 +165,18 @@ int runBatch(const QString &repoRoot) {
         return 1;
     }
     processEventsFor(200);
+    std::cout << "Batch: rendering at "
+              << qRound(realtime.width() * realtime.devicePixelRatioF()) << " x "
+              << qRound(realtime.height() * realtime.devicePixelRatioF()) << " pixels" << std::endl;
 
     int saved = 0, skipped = 0;
     for (const BatchJob &job : batchJobs()) {
         QString scenePath  = root.absoluteFilePath(QString::fromStdString(job.scene));
         QString outputPath = root.absoluteFilePath(QString::fromStdString(job.output));
         if (!QFileInfo::exists(scenePath)) {
+            scenePath = findScene(root, QFileInfo(scenePath).fileName());
+        }
+        if (scenePath.isEmpty()) {
             std::cout << "  skip  " << job.output << "  (missing " << job.scene << ")" << std::endl;
             skipped++;
             continue;
@@ -171,7 +198,8 @@ int runBatch(const QString &repoRoot) {
         processEventsFor(50);
 
         realtime.saveViewportImage(outputPath.toStdString());
-        std::cout << "  saved " << job.output << std::endl;
+        std::cout << "  saved " << job.output << "  (from "
+                  << root.relativeFilePath(scenePath).toStdString() << ")" << std::endl;
         saved++;
     }
 
