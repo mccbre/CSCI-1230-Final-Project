@@ -56,6 +56,9 @@ private:
     QCheckBox *ec3;
     QCheckBox *ec4;
 
+    QCheckBox *depthView;
+    void connectFinalProject();
+
 private slots:
     // From old Project 6
     // void onPerPixelFilter();
@@ -75,4 +78,6 @@ private slots:
     void onExtraCredit2();
     void onExtraCredit3();
     void onExtraCredit4();
+
+    void onDepthView();
 };

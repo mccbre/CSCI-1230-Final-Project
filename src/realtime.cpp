@@ -45,6 +45,11 @@ void Realtime::finish() {
     }
     glDeleteProgram(m_shader);
 
+    destroySceneFBO();
+    glDeleteBuffers(1, &m_quadVBO);
+    glDeleteVertexArrays(1, &m_quadVAO);
+    glDeleteProgram(m_postShader);
+
     this->doneCurrent();
 }
 
@@ -89,6 +94,14 @@ void Realtime::initializeGL() {
         for (ShapeBuffer &buffer : lods) buffer.create();
     }
 
+    m_postShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
+                                                     ":/resources/shaders/postprocess.frag");
+    glUseProgram(m_postShader);
+    glUniform1i(glGetUniformLocation(m_postShader, "colorTex"), 0);
+    glUniform1i(glGetUniformLocation(m_postShader, "depthTex"), 1);
+    glUseProgram(0);
+    createFullscreenQuad();
+
     m_camera.setAspectRatio(float(size().width()) / float(size().height()));
     m_camera.setClipPlanes(settings.nearPlane, settings.farPlane);
 
@@ -97,10 +110,33 @@ void Realtime::initializeGL() {
 }
 
 void Realtime::paintGL() {
-    // Students: anything requiring OpenGL calls every frame should be done here
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    if (!m_sceneLoaded) return;
+    // Draw into whatever FBO/viewport the caller set (Qt's widget FBO on screen,
+    // the capture FBO in saveViewportImage), so Save Image and --batch still work.
+    GLint outputFBO = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &outputFBO);
+    GLint viewport[4];
+    glGetIntegerv(GL_VIEWPORT, viewport);
+    const int width = viewport[2], height = viewport[3];
+    if (width <= 0 || height <= 0) return;
 
+    if (width != m_sceneFBO.width || height != m_sceneFBO.height) {
+        createSceneFBO(width, height);   // viewport is in pixels, so Retina is handled
+    }
+
+    // Pass 1: scene -> offscreen FBO (color + depth texture)
+    glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO.fbo);
+    glViewport(0, 0, width, height);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    if (m_sceneLoaded) renderScenePass();
+
+    // Pass 2: composite -> output
+    glBindFramebuffer(GL_FRAMEBUFFER, outputFBO);
+    glViewport(viewport[0], viewport[1], width, height);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    renderCompositePass();
+}
+
+void Realtime::renderScenePass() {
     glUseProgram(m_shader);
 
     glUniformMatrix4fv(m_uniforms.view, 1, GL_FALSE, &m_camera.getViewMatrix()[0][0]);
@@ -125,6 +161,94 @@ void Realtime::paintGL() {
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glUseProgram(0);
+}
+
+void Realtime::renderCompositePass() {
+    glDisable(GL_DEPTH_TEST);
+    glUseProgram(m_postShader);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, m_sceneFBO.colorTex);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, m_sceneFBO.depthTex);
+
+    glUniform1i(glGetUniformLocation(m_postShader, "showDepth"), settings.showDepth);
+    glUniform1f(glGetUniformLocation(m_postShader, "nearPlane"), settings.nearPlane);
+    glUniform1f(glGetUniformLocation(m_postShader, "farPlane"),  settings.farPlane);
+
+    glBindVertexArray(m_quadVAO);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glUseProgram(0);
+    glEnable(GL_DEPTH_TEST);
+}
+
+void Realtime::createSceneFBO(int width, int height) {
+    destroySceneFBO();
+    m_sceneFBO.width = width;
+    m_sceneFBO.height = height;
+
+    glGenTextures(1, &m_sceneFBO.colorTex);
+    glBindTexture(GL_TEXTURE_2D, m_sceneFBO.colorTex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    // Depth as a TEXTURE (not a renderbuffer) so shaders can sample it
+    glGenTextures(1, &m_sceneFBO.depthTex);
+    glBindTexture(GL_TEXTURE_2D, m_sceneFBO.depthTex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, width, height, 0,
+                 GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    glGenFramebuffers(1, &m_sceneFBO.fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO.fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_sceneFBO.colorTex, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,  GL_TEXTURE_2D, m_sceneFBO.depthTex, 0);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        std::cerr << "Scene FBO is incomplete!" << std::endl;
+    }
+}
+
+void Realtime::destroySceneFBO() {
+    if (m_sceneFBO.fbo) glDeleteFramebuffers(1, &m_sceneFBO.fbo);
+    if (m_sceneFBO.colorTex) glDeleteTextures(1, &m_sceneFBO.colorTex);
+    if (m_sceneFBO.depthTex) glDeleteTextures(1, &m_sceneFBO.depthTex);
+    m_sceneFBO = SceneFBO{};
+}
+
+void Realtime::createFullscreenQuad() {
+    // position (x, y), uv (u, v); CCW so culling keeps it
+    const std::vector<GLfloat> quad = {
+        -1.f,  1.f,  0.f, 1.f,
+        -1.f, -1.f,  0.f, 0.f,
+        1.f, -1.f,  1.f, 0.f,
+        -1.f,  1.f,  0.f, 1.f,
+        1.f, -1.f,  1.f, 0.f,
+        1.f,  1.f,  1.f, 1.f,
+    };
+    glGenVertexArrays(1, &m_quadVAO);
+    glGenBuffers(1, &m_quadVBO);
+    glBindVertexArray(m_quadVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, m_quadVBO);
+    glBufferData(GL_ARRAY_BUFFER, quad.size() * sizeof(GLfloat), quad.data(), GL_STATIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), reinterpret_cast<void *>(0));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat),
+                          reinterpret_cast<void *>(2 * sizeof(GLfloat)));
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 void Realtime::resizeGL(int w, int h) {

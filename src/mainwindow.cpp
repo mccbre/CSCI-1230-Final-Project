@@ -147,8 +147,11 @@ void MainWindow::initialize() {
     farLayout->setLayout(lfar);
 
     // Extra Credit:
+    ec1 = new QCheckBox();
     ec1->setText(QStringLiteral("EC1: Distance LOD"));
+    ec2 = new QCheckBox();
     ec2->setText(QStringLiteral("EC2: Object-count LOD"));
+    ec3 = new QCheckBox();
     ec3->setText(QStringLiteral("EC3: Wireframe view"));
 
     ec4 = new QCheckBox();
@@ -180,6 +183,14 @@ void MainWindow::initialize() {
     vLayout->addWidget(ec3);
     vLayout->addWidget(ec4);
 
+    QLabel *final_label = new QLabel();
+    final_label->setText("Final Project");
+    final_label->setFont(font);
+    depthView = new QCheckBox();
+    depthView->setText(QStringLiteral("Depth Buffer View"));
+    vLayout->addWidget(final_label);
+    vLayout->addWidget(depthView);
+
     connectUIElements();
 
     // Set default values of 5 for tesselation parameters
@@ -207,6 +218,7 @@ void MainWindow::connectUIElements() {
     connectNear();
     connectFar();
     connectExtraCredit();
+    connectFinalProject();
 }
 
 
@@ -371,5 +383,14 @@ void MainWindow::onExtraCredit3() {
 
 void MainWindow::onExtraCredit4() {
     settings.extraCredit4 = !settings.extraCredit4;
+    realtime->settingsChanged();
+}
+
+void MainWindow::connectFinalProject() {
+    connect(depthView, &QCheckBox::clicked, this, &MainWindow::onDepthView);
+}
+
+void MainWindow::onDepthView() {
+    settings.showDepth = depthView->isChecked();
     realtime->settingsChanged();
 }

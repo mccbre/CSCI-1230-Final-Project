@@ -77,6 +77,23 @@ private:
 
     struct UniformLocations { GLint model, normal, view, proj, cameraPos, cAmbient, cDiffuse, cSpecular, shininess; };
 
+    // ---- Final project: render passes ----
+    struct SceneFBO {
+        GLuint fbo = 0;
+        GLuint colorTex = 0;
+        GLuint depthTex = 0;      // Depth Buffers: sampleable depth
+        int width = 0, height = 0;
+    };
+    void createSceneFBO(int width, int height);
+    void destroySceneFBO();
+    void createFullscreenQuad();
+    void renderScenePass();
+    void renderCompositePass();
+
+    SceneFBO m_sceneFBO;
+    GLuint m_postShader = 0;
+    GLuint m_quadVAO = 0, m_quadVBO = 0;
+
     void loadScene();
     void uploadSceneUniforms();
     void updateTessellation();
