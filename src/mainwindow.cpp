@@ -190,6 +190,9 @@ void MainWindow::initialize() {
     depthView->setText(QStringLiteral("Depth Buffer View"));
     vLayout->addWidget(final_label);
     vLayout->addWidget(depthView);
+    postProcessView = new QCheckBox();
+    postProcessView->setText(QStringLiteral("Post Processing View"));
+    vLayout->addWidget(postProcessView);
 
     connectUIElements();
 
@@ -388,9 +391,14 @@ void MainWindow::onExtraCredit4() {
 
 void MainWindow::connectFinalProject() {
     connect(depthView, &QCheckBox::clicked, this, &MainWindow::onDepthView);
+    connect(postProcessView, &QCheckBox::clicked, this, &MainWindow::onPostProcessView);
 }
 
 void MainWindow::onDepthView() {
     settings.showDepth = depthView->isChecked();
+    realtime->settingsChanged();
+}
+void MainWindow::onPostProcessView(){
+    settings.enablePostProcess = postProcessView->isChecked();
     realtime->settingsChanged();
 }

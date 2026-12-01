@@ -45,7 +45,10 @@ void Realtime::finish() {
     }
     glDeleteProgram(m_shader);
 
-    destroySceneFBO();
+    destroyFBO(m_sceneFBO);
+    for (auto &fbo : m_postProcessFBOs) {
+        destroyFBO(fbo);
+    }
     glDeleteBuffers(1, &m_quadVBO);
     glDeleteVertexArrays(1, &m_quadVAO);
     glDeleteProgram(m_postShader);
@@ -119,8 +122,15 @@ void Realtime::paintGL() {
     const int width = viewport[2], height = viewport[3];
     if (width <= 0 || height <= 0) return;
 
+    // Prepare Scene FBO: color + depth
     if (width != m_sceneFBO.width || height != m_sceneFBO.height) {
-        createSceneFBO(width, height);   // viewport is in pixels, so Retina is handled
+        createFBO(m_sceneFBO, width, height, true);  // viewport is in pixels, so Retina is handled
+    }
+    // Prepare Post-Processing FBOs: colors only
+    for (auto &fbo : m_postProcessFBOs) {
+        if (width != fbo.width || height != fbo.height) {
+            createFBO(fbo, width, height, false);
+        }
     }
 
     // Pass 1: scene -> offscreen FBO (color + depth texture)
@@ -129,11 +139,13 @@ void Realtime::paintGL() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     if (m_sceneLoaded) renderScenePass();
 
-    // Pass 2: composite -> output
-    glBindFramebuffer(GL_FRAMEBUFFER, outputFBO);
-    glViewport(viewport[0], viewport[1], width, height);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    renderCompositePass();
+    // Pass 2: Post-processing
+    GLuint currentColorTexture = m_sceneFBO.colorTex;
+    // TODO: Bloom
+    // TODO: Color Grading
+
+    // Pass 3: Final composite
+    renderCompositePass(currentColorTexture, outputFBO, width, height, viewport[0], viewport[1]);
 }
 
 void Realtime::renderScenePass() {
@@ -163,70 +175,112 @@ void Realtime::renderScenePass() {
     glUseProgram(0);
 }
 
-void Realtime::renderCompositePass() {
-    glDisable(GL_DEPTH_TEST);
-    glUseProgram(m_postShader);
+void Realtime::beginPostProcessPass(GLuint shader, GLuint colorTexture, GLuint depthTexture,
+                                    GLuint outputFBO, int width, int height, int x, int y) {
+    // output target
+    glBindFramebuffer(GL_FRAMEBUFFER, outputFBO);
+    glViewport(x, y, width, height);
 
+    // rendering
+    glDisable(GL_DEPTH_TEST);
+    glUseProgram(shader);
+
+    // color texture
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, m_sceneFBO.colorTex);
+    glBindTexture(GL_TEXTURE_2D, colorTexture);
+    glUniform1i(glGetUniformLocation(shader, "colorTex"), 0);
+
+    // depth texture
     glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, m_sceneFBO.depthTex);
+    glBindTexture(GL_TEXTURE_2D, depthTexture);
+    glUniform1i(glGetUniformLocation(shader, "depthTex"), 1);
+}
+void Realtime::renderCompositePass(GLuint colorTex, GLuint outputFBO, int width, int height, int x, int y) {
+    // color texture by each effects
+    beginPostProcessPass(m_postShader, colorTex, m_sceneFBO.depthTex, outputFBO, width, height, x, y);
 
     glUniform1i(glGetUniformLocation(m_postShader, "showDepth"), settings.showDepth);
+    glUniform1i(glGetUniformLocation(m_postShader, "enablePostProcess"), settings.enablePostProcess);
     glUniform1f(glGetUniformLocation(m_postShader, "nearPlane"), settings.nearPlane);
     glUniform1f(glGetUniformLocation(m_postShader, "farPlane"),  settings.farPlane);
 
+    endPostProcessPass();
+}
+void Realtime::endPostProcessPass() {
+    // Render fullscreen quad
     glBindVertexArray(m_quadVAO);
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);
 
+    // Cleanup
+    glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, 0);
+
     glUseProgram(0);
     glEnable(GL_DEPTH_TEST);
 }
+GLuint Realtime::createColorTexture(int width, int height) {
+    GLuint texture;
 
-void Realtime::createSceneFBO(int width, int height) {
-    destroySceneFBO();
-    m_sceneFBO.width = width;
-    m_sceneFBO.height = height;
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
 
-    glGenTextures(1, &m_sceneFBO.colorTex);
-    glBindTexture(GL_TEXTURE_2D, m_sceneFBO.colorTex);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-    // Depth as a TEXTURE (not a renderbuffer) so shaders can sample it
-    glGenTextures(1, &m_sceneFBO.depthTex);
-    glBindTexture(GL_TEXTURE_2D, m_sceneFBO.depthTex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, width, height, 0,
-                 GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    glGenFramebuffers(1, &m_sceneFBO.fbo);
-    glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO.fbo);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_sceneFBO.colorTex, 0);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,  GL_TEXTURE_2D, m_sceneFBO.depthTex, 0);
+    return texture;
+}
+void Realtime::createFBO(SceneFBO &target, int width, int height, bool hasDepth) {
+    destroyFBO(target);
+
+    target.width = width;
+    target.height = height;
+    target.colorTex = createColorTexture(width, height);
+    if (hasDepth) {
+        glGenTextures(1, &target.depthTex);
+        glBindTexture(GL_TEXTURE_2D, target.depthTex);
+
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, width, height, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
+    glGenFramebuffers(1, &target.fbo); // create FBO
+    glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target.colorTex, 0); // attach color texture
+    if (hasDepth) { // attach depth
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, target.depthTex, 0);
+    }
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-        std::cerr << "Scene FBO is incomplete!" << std::endl;
+        std::cerr << "FBO is incomplete!" << std::endl;
     }
 }
 
-void Realtime::destroySceneFBO() {
-    if (m_sceneFBO.fbo) glDeleteFramebuffers(1, &m_sceneFBO.fbo);
-    if (m_sceneFBO.colorTex) glDeleteTextures(1, &m_sceneFBO.colorTex);
-    if (m_sceneFBO.depthTex) glDeleteTextures(1, &m_sceneFBO.depthTex);
-    m_sceneFBO = SceneFBO{};
-}
+void Realtime::destroyFBO(SceneFBO &target) {
+    if (target.fbo) glDeleteFramebuffers(1, &target.fbo);
+    if (target.colorTex) glDeleteTextures(1, &target.colorTex);
+    if (target.depthTex) glDeleteTextures(1, &target.depthTex);
 
+    target = SceneFBO{};
+}
+Realtime::SceneFBO &Realtime::getNextPostProcessFBO(GLuint inputTexture) {
+    if (inputTexture == m_postProcessFBOs[0].colorTex) {
+        return m_postProcessFBOs[1];
+    }
+    return m_postProcessFBOs[0];
+}
 void Realtime::createFullscreenQuad() {
     // position (x, y), uv (u, v); CCW so culling keeps it
     const std::vector<GLfloat> quad = {

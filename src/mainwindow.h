@@ -57,6 +57,7 @@ private:
     QCheckBox *ec4;
 
     QCheckBox *depthView;
+    QCheckBox *postProcessView;
     void connectFinalProject();
 
 private slots:
@@ -80,4 +81,5 @@ private slots:
     void onExtraCredit4();
 
     void onDepthView();
+    void onPostProcessView();
 };
