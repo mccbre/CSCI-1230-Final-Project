@@ -51,6 +51,8 @@ add_executable(${PROJECT_NAME}
     src/shapes/primitives.cpp
     src/gl/shapebuffer.h
     src/gl/shapebuffer.cpp
+    src/postprocessing/colorgrading.h src/postprocessing/colorgrading.cpp
+    src/postprocessing/bloom.h src/postprocessing/bloom.cpp
 
 )
 
@@ -81,6 +83,7 @@ qt6_add_resources(${PROJECT_NAME} "Resources"
         resources/shaders/default.vert
         resources/shaders/postprocess.vert
         resources/shaders/postprocess.frag
+        resources/shaders/colorgrading.frag
 )
 
 # GLEW: this provides support for Windows (including 64-bit)

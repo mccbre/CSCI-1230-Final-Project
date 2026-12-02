@@ -58,6 +58,8 @@ private:
 
     QCheckBox *depthView;
     QCheckBox *postProcessView;
+    QCheckBox *colorGradingView;
+    QSlider *gradingTimeSlider;
     void connectFinalProject();
 
 private slots:
@@ -82,4 +84,6 @@ private slots:
 
     void onDepthView();
     void onPostProcessView();
+    void onColorGradingView();
+    void onGradingTimeChanged(int value);
 };

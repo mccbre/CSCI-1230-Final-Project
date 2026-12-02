@@ -4,7 +4,6 @@ in vec2 uv;
 uniform sampler2D colorTex;
 uniform sampler2D depthTex;
 uniform bool showDepth;
-uniform bool enablePostProcess;
 uniform float nearPlane;
 uniform float farPlane;
 out vec4 fragColor;
@@ -23,8 +22,5 @@ void main() {
         return;
     }
     fragColor = texture(colorTex, uv);
-    if (enablePostProcess) {
-        fragColor.rgb = 1.0 - fragColor.rgb;
-    }
 
 }

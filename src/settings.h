@@ -18,6 +18,8 @@ struct Settings {
     // ---- Final project feature toggles ----
     bool showDepth = false;   // Depth Buffers: show linearized depth instead of color
     bool enablePostProcess = false; // Post Processing
+    bool enableColorGrading = false; // Color Grading
+    float gradingTime = 1.f; // Set Night as default
 };
 
 

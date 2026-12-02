@@ -43,6 +43,8 @@ void Realtime::finish() {
     for (auto &lods : m_shapeBuffers) {
         for (ShapeBuffer &buffer : lods) buffer.destroy();
     }
+    m_colorGrading.destroy();
+
     glDeleteProgram(m_shader);
 
     destroyFBO(m_sceneFBO);
@@ -52,6 +54,9 @@ void Realtime::finish() {
     glDeleteBuffers(1, &m_quadVBO);
     glDeleteVertexArrays(1, &m_quadVAO);
     glDeleteProgram(m_postShader);
+
+    glDeleteProgram(m_colorGradingShader);
+    m_colorGradingShader = 0;
 
     this->doneCurrent();
 }
@@ -81,6 +86,7 @@ void Realtime::initializeGL() {
     // Students: anything requiring OpenGL calls when the program starts should be done here
     glClearColor(0.f, 0.f, 0.f, 1.f);
 
+    // Shader: Default
     m_shader = ShaderLoader::createShaderProgram(":/resources/shaders/default.vert",
                                                  ":/resources/shaders/default.frag");
     m_uniforms.model     = glGetUniformLocation(m_shader, "modelMatrix");
@@ -96,7 +102,7 @@ void Realtime::initializeGL() {
     for (auto &lods : m_shapeBuffers) {
         for (ShapeBuffer &buffer : lods) buffer.create();
     }
-
+    // Shader: Post Processing
     m_postShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
                                                      ":/resources/shaders/postprocess.frag");
     glUseProgram(m_postShader);
@@ -104,6 +110,10 @@ void Realtime::initializeGL() {
     glUniform1i(glGetUniformLocation(m_postShader, "depthTex"), 1);
     glUseProgram(0);
     createFullscreenQuad();
+    // Shader: Color Grading
+    m_colorGradingShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
+                                                             ":/resources/shaders/colorgrading.frag");
+    m_colorGrading.initialize();
 
     m_camera.setAspectRatio(float(size().width()) / float(size().height()));
     m_camera.setClipPlanes(settings.nearPlane, settings.farPlane);
@@ -143,11 +153,50 @@ void Realtime::paintGL() {
     GLuint currentColorTexture = m_sceneFBO.colorTex;
     // TODO: Bloom
     // TODO: Color Grading
-
+    if (settings.enablePostProcess) {
+        if(settings.enableColorGrading)
+            currentColorTexture = renderColorGradingPass(currentColorTexture);
+    }
     // Pass 3: Final composite
     renderCompositePass(currentColorTexture, outputFBO, width, height, viewport[0], viewport[1]);
 }
+// PostProcess: Unified
+void Realtime::beginPostProcessPass(GLuint shader, GLuint colorTexture, GLuint depthTexture,
+                                    GLuint outputFBO, int width, int height, int x, int y) {
+    // output target
+    glBindFramebuffer(GL_FRAMEBUFFER, outputFBO);
+    glViewport(x, y, width, height);
 
+    // rendering
+    glDisable(GL_DEPTH_TEST);
+    glUseProgram(shader);
+
+    // color texture
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, colorTexture);
+    glUniform1i(glGetUniformLocation(shader, "colorTex"), 0);
+
+    // depth texture
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, depthTexture);
+    glUniform1i(glGetUniformLocation(shader, "depthTex"), 1);
+}
+void Realtime::endPostProcessPass() {
+    // Render fullscreen quad
+    glBindVertexArray(m_quadVAO);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+
+    // Cleanup
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    glUseProgram(0);
+    glEnable(GL_DEPTH_TEST);
+}
+// RenderPass: Phong
 void Realtime::renderScenePass() {
     glUseProgram(m_shader);
 
@@ -174,53 +223,43 @@ void Realtime::renderScenePass() {
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glUseProgram(0);
 }
+// RenderPass: Color Grading
+GLuint Realtime::renderColorGradingPass(GLuint inputTexture){
+    SceneFBO &target = getNextPostProcessFBO(inputTexture);
+    beginPostProcessPass(m_colorGradingShader, inputTexture, 0, target.fbo, target.width, target.height);
 
-void Realtime::beginPostProcessPass(GLuint shader, GLuint colorTexture, GLuint depthTexture,
-                                    GLuint outputFBO, int width, int height, int x, int y) {
-    // output target
-    glBindFramebuffer(GL_FRAMEBUFFER, outputFBO);
-    glViewport(x, y, width, height);
+    // Bind LUT
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_3D, m_colorGrading.getLUT(ColorGrading::Preset::Day));
+    glUniform1i(glGetUniformLocation(m_colorGradingShader, "dayLUT"), 2);
+    glActiveTexture(GL_TEXTURE3);
+    glBindTexture(GL_TEXTURE_3D, m_colorGrading.getLUT(ColorGrading::Preset::Sunset));
+    glUniform1i(glGetUniformLocation(m_colorGradingShader, "sunsetLUT"), 3);
+    glActiveTexture(GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_3D, m_colorGrading.getLUT(ColorGrading::Preset::Night));
+    glUniform1i(glGetUniformLocation(m_colorGradingShader, "nightLUT"), 4);
+    glUniform1f(glGetUniformLocation(m_colorGradingShader, "lutSize"), float(ColorGrading::LUT_SIZE));
+    glUniform1f(glGetUniformLocation(m_colorGradingShader, "gradingTime"), settings.gradingTime);
 
-    // rendering
-    glDisable(GL_DEPTH_TEST);
-    glUseProgram(shader);
-
-    // color texture
+    endPostProcessPass();
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_3D, 0);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, colorTexture);
-    glUniform1i(glGetUniformLocation(shader, "colorTex"), 0);
-
-    // depth texture
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, depthTexture);
-    glUniform1i(glGetUniformLocation(shader, "depthTex"), 1);
+    return target.colorTex;
 }
+// RenderPass: Final Color + Depth Composition
 void Realtime::renderCompositePass(GLuint colorTex, GLuint outputFBO, int width, int height, int x, int y) {
     // color texture by each effects
     beginPostProcessPass(m_postShader, colorTex, m_sceneFBO.depthTex, outputFBO, width, height, x, y);
 
     glUniform1i(glGetUniformLocation(m_postShader, "showDepth"), settings.showDepth);
-    glUniform1i(glGetUniformLocation(m_postShader, "enablePostProcess"), settings.enablePostProcess);
     glUniform1f(glGetUniformLocation(m_postShader, "nearPlane"), settings.nearPlane);
     glUniform1f(glGetUniformLocation(m_postShader, "farPlane"),  settings.farPlane);
 
     endPostProcessPass();
 }
-void Realtime::endPostProcessPass() {
-    // Render fullscreen quad
-    glBindVertexArray(m_quadVAO);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-    glBindVertexArray(0);
 
-    // Cleanup
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, 0);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, 0);
 
-    glUseProgram(0);
-    glEnable(GL_DEPTH_TEST);
-}
 GLuint Realtime::createColorTexture(int width, int height) {
     GLuint texture;
 

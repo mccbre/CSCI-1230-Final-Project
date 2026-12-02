@@ -20,6 +20,7 @@
 #include "gl/shapebuffer.h"
 #include "shapes/shape.h"
 #include "utils/sceneparser.h"
+#include "postprocessing/colorgrading.h"
 
 class Realtime : public QOpenGLWidget
 {
@@ -121,4 +122,9 @@ private:
     Camera m_camera;
     RenderData m_renderData;
     std::vector<DrawObject> m_objects;
+
+    // Color Grading
+    ColorGrading m_colorGrading;
+    GLuint m_colorGradingShader = 0;
+    GLuint renderColorGradingPass(GLuint inputTexture);
 };

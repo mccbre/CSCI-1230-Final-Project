@@ -193,6 +193,14 @@ void MainWindow::initialize() {
     postProcessView = new QCheckBox();
     postProcessView->setText(QStringLiteral("Post Processing View"));
     vLayout->addWidget(postProcessView);
+    colorGradingView = new QCheckBox();
+    colorGradingView->setText(QStringLiteral("Color Grading View"));
+    vLayout->addWidget(colorGradingView);
+    gradingTimeSlider = new QSlider(Qt::Horizontal);
+    gradingTimeSlider->setRange(0, 100);
+    gradingTimeSlider->setSingleStep(1);
+    gradingTimeSlider->setValue(static_cast<int>(settings.gradingTime * 100));
+    vLayout->addWidget(gradingTimeSlider);
 
     connectUIElements();
 
@@ -392,6 +400,8 @@ void MainWindow::onExtraCredit4() {
 void MainWindow::connectFinalProject() {
     connect(depthView, &QCheckBox::clicked, this, &MainWindow::onDepthView);
     connect(postProcessView, &QCheckBox::clicked, this, &MainWindow::onPostProcessView);
+    connect(colorGradingView, &QCheckBox::clicked, this, &MainWindow::onColorGradingView);
+    connect(gradingTimeSlider, &QSlider::valueChanged, this, &MainWindow::onGradingTimeChanged);
 }
 
 void MainWindow::onDepthView() {
@@ -400,5 +410,13 @@ void MainWindow::onDepthView() {
 }
 void MainWindow::onPostProcessView(){
     settings.enablePostProcess = postProcessView->isChecked();
+    realtime->settingsChanged();
+}
+void MainWindow::onColorGradingView() {
+    settings.enableColorGrading = colorGradingView->isChecked();
+    realtime->settingsChanged();
+}
+void MainWindow::onGradingTimeChanged(int value) {
+    settings.gradingTime = value / 100.f;
     realtime->settingsChanged();
 }
