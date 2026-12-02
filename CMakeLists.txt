@@ -84,6 +84,11 @@ qt6_add_resources(${PROJECT_NAME} "Resources"
         resources/shaders/postprocess.vert
         resources/shaders/postprocess.frag
         resources/shaders/colorgrading.frag
+        resources/shaders/tonemapping.frag
+        resources/shaders/bloomextract.frag
+        resources/shaders/bloomblur.frag
+        resources/shaders/bloomdownsample.frag
+        resources/shaders/bloomcombine.frag
 )
 
 # GLEW: this provides support for Windows (including 64-bit)

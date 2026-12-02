@@ -20,6 +20,11 @@ struct Settings {
     bool enablePostProcess = false; // Post Processing
     bool enableColorGrading = false; // Color Grading
     float gradingTime = 1.f; // Set Night as default
+    bool enableHDR = false;
+    float exposure = 1.0f;
+    bool enableBloom = false;
+    float bloomIntensity = 0.8f;
+    float bloomThreshold = 0.7f;
 };
 
 

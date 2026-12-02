@@ -200,7 +200,32 @@ void MainWindow::initialize() {
     gradingTimeSlider->setRange(0, 100);
     gradingTimeSlider->setSingleStep(1);
     gradingTimeSlider->setValue(static_cast<int>(settings.gradingTime * 100));
+    vLayout->addWidget(new QLabel("Grading Time"));
     vLayout->addWidget(gradingTimeSlider);
+    hdrView = new QCheckBox("Enable HDR");
+    hdrView->setChecked(settings.enableHDR);
+    vLayout->addWidget(hdrView);
+    exposureSlider = new QSlider(Qt::Horizontal);
+    exposureSlider->setRange(10, 300);
+    exposureSlider->setValue(static_cast<int>(settings.exposure * 100));
+    vLayout->addWidget(new QLabel("Exposure"));
+    vLayout->addWidget(exposureSlider);
+    bloomView = new QCheckBox("Bloom");
+    bloomView->setChecked(settings.enableBloom);
+    vLayout->addWidget(bloomView);
+    QLabel *bloomIntensityLabel = new QLabel("Bloom Intensity");
+    bloomIntensitySlider = new QSlider(Qt::Horizontal);
+    bloomIntensitySlider->setRange(0, 300);
+    bloomIntensitySlider->setValue(static_cast<int>(settings.bloomIntensity * 100));
+    QLabel *bloomThresholdLabel = new QLabel("Bloom Threshold");
+    bloomThresholdSlider = new QSlider(Qt::Horizontal);
+    bloomThresholdSlider->setRange(0, 200);
+    bloomThresholdSlider->setValue(static_cast<int>(settings.bloomThreshold * 100));
+    vLayout->addWidget(bloomView);
+    vLayout->addWidget(bloomIntensityLabel);
+    vLayout->addWidget(bloomIntensitySlider);
+    vLayout->addWidget(bloomThresholdLabel);
+    vLayout->addWidget(bloomThresholdSlider);
 
     connectUIElements();
 
@@ -402,6 +427,11 @@ void MainWindow::connectFinalProject() {
     connect(postProcessView, &QCheckBox::clicked, this, &MainWindow::onPostProcessView);
     connect(colorGradingView, &QCheckBox::clicked, this, &MainWindow::onColorGradingView);
     connect(gradingTimeSlider, &QSlider::valueChanged, this, &MainWindow::onGradingTimeChanged);
+    connect(hdrView, &QCheckBox::clicked, this, &MainWindow::onHDRView);
+    connect(exposureSlider, &QSlider::valueChanged, this, &MainWindow::onExposureChanged);
+    connect(bloomView, &QCheckBox::clicked, this, &MainWindow::onBloomView);
+    connect(bloomIntensitySlider, &QSlider::valueChanged, this, &MainWindow::onBloomIntensityChanged);
+    connect(bloomThresholdSlider, &QSlider::valueChanged, this, &MainWindow::onBloomThresholdChanged);
 }
 
 void MainWindow::onDepthView() {
@@ -418,5 +448,33 @@ void MainWindow::onColorGradingView() {
 }
 void MainWindow::onGradingTimeChanged(int value) {
     settings.gradingTime = value / 100.f;
+    realtime->settingsChanged();
+}
+void MainWindow::onHDRView()
+{
+    settings.enableHDR = hdrView->isChecked();
+    realtime->settingsChanged();
+}
+
+void MainWindow::onExposureChanged(int value)
+{
+    settings.exposure = value / 100.0f;
+    realtime->settingsChanged();
+}
+void MainWindow::onBloomView()
+{
+    settings.enableBloom = bloomView->isChecked();
+    realtime->settingsChanged();
+}
+
+void MainWindow::onBloomIntensityChanged(int value)
+{
+    settings.bloomIntensity = value / 100.f;
+    realtime->settingsChanged();
+}
+
+void MainWindow::onBloomThresholdChanged(int value)
+{
+    settings.bloomThreshold = value / 100.f;
     realtime->settingsChanged();
 }

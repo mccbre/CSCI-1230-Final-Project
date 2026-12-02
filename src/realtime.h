@@ -127,4 +127,30 @@ private:
     ColorGrading m_colorGrading;
     GLuint m_colorGradingShader = 0;
     GLuint renderColorGradingPass(GLuint inputTexture);
+
+    // HDR
+    GLuint m_toneMappingShader = 0;
+    GLuint renderDynamicRangePass(GLuint inputTexture, bool enableHDR);
+
+    // Bloom
+    GLuint m_bloomExtractShader = 0;
+    GLuint renderBloomExtractPass(GLuint inputTexture);
+    GLuint m_bloomBlurShader = 0;
+    void renderBloomBlurPass(GLuint inputTexture, SceneFBO &target, bool horizontal);
+    GLuint m_bloomDownsampleShader = 0;
+    void renderBloomDownsamplePass(GLuint inputTexture, SceneFBO &target);
+    GLuint m_bloomCombineShader = 0;
+    GLuint renderBloomCombinePass(GLuint inputTexture);
+
+    static constexpr int BLOOM_LEVELS = 3;
+    struct BloomLevel {
+        SceneFBO buffer;
+        SceneFBO temp;
+    };
+    SceneFBO m_bloomExtractFBO;
+    BloomLevel m_bloomLevels[BLOOM_LEVELS];
+
+    void createBloomFBOs(int width, int height);
+    void destroyBloomFBOs();
+    void generateBloomTextures(GLuint inputTexture);
 };
