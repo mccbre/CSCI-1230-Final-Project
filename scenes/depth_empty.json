@@ -1,0 +1,17 @@
+{
+  "name": "depth_empty",
+  "globalData": { "ambientCoeff": 0.5, "diffuseCoeff": 0.5, "specularCoeff": 0.5 },
+  "cameraData": {
+    "position": [0.0, 0.0, 5.0],
+    "up": [0.0, 1.0, 0.0],
+    "look": [0.0, 0.0, -1.0],
+    "heightAngle": 45.0
+  },
+  "groups": [
+    {
+      "lights": [
+        { "type": "directional", "color": [1.0, 1.0, 1.0], "direction": [0.0, -1.0, -1.0] }
+      ]
+    }
+  ]
+}

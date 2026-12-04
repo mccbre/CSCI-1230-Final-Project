@@ -7,6 +7,7 @@
 #include <QSettings>
 #include <QLabel>
 #include <QGroupBox>
+#include <QScrollArea>
 #include <iostream>
 
 void MainWindow::initialize() {
@@ -16,7 +17,16 @@ void MainWindow::initialize() {
     QHBoxLayout *hLayout = new QHBoxLayout; // horizontal alignment
     QVBoxLayout *vLayout = new QVBoxLayout(); // vertical alignment
     vLayout->setAlignment(Qt::AlignTop);
-    hLayout->addLayout(vLayout);
+    // Sidebar scrolls so the window doesn't grow taller than the screen
+    QWidget *sidebar = new QWidget();
+    sidebar->setLayout(vLayout);
+    QScrollArea *sidebarScroll = new QScrollArea();
+    sidebarScroll->setWidget(sidebar);
+    sidebarScroll->setWidgetResizable(true);
+    sidebarScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    sidebarScroll->setFixedWidth(320);
+    hLayout->addWidget(sidebarScroll);
+
     hLayout->addWidget(aspectRatioWidget, 1);
     this->setLayout(hLayout);
 
@@ -190,6 +200,42 @@ void MainWindow::initialize() {
     depthView->setText(QStringLiteral("Depth Buffer View"));
     vLayout->addWidget(final_label);
     vLayout->addWidget(depthView);
+
+    shadowsBox = new QCheckBox("Shadow Mapping");
+    shadowResBox = new QComboBox();
+    for (int r : {256, 512, 1024, 2048, 4096}) shadowResBox->addItem(QString::number(r), r);
+    shadowResBox->setCurrentIndex(3);   // 2048
+    shadowBiasBox = new QDoubleSpinBox();
+    shadowBiasBox->setDecimals(4);
+    shadowBiasBox->setRange(0.0, 0.1);
+    shadowBiasBox->setSingleStep(0.0005);
+    shadowBiasBox->setValue(settings.shadowBias);
+    showShadowMapBox = new QCheckBox("Show Shadow Map");
+    softModeBox = new QComboBox();
+    softModeBox->addItems({"Hard", "PCF", "PCSS"});
+    pcfRadiusBox = new QSpinBox();
+    pcfRadiusBox->setRange(0, 5);
+    pcfRadiusBox->setValue(settings.pcfRadius);
+    lightSizeBox = new QDoubleSpinBox();
+    lightSizeBox->setDecimals(3);
+    lightSizeBox->setRange(0.001, 0.1);
+    lightSizeBox->setSingleStep(0.002);
+    lightSizeBox->setValue(settings.lightSize);
+    frameTimeBox = new QCheckBox("Print frame time (console)");
+
+    vLayout->addWidget(shadowsBox);
+    vLayout->addWidget(new QLabel("Shadow map resolution:"));
+    vLayout->addWidget(shadowResBox);
+    vLayout->addWidget(new QLabel("Shadow bias:"));
+    vLayout->addWidget(shadowBiasBox);
+    vLayout->addWidget(showShadowMapBox);
+    vLayout->addWidget(new QLabel("Soft shadows:"));
+    vLayout->addWidget(softModeBox);
+    vLayout->addWidget(new QLabel("PCF radius (kernel = 2r+1):"));
+    vLayout->addWidget(pcfRadiusBox);
+    vLayout->addWidget(new QLabel("PCSS light size:"));
+    vLayout->addWidget(lightSizeBox);
+    vLayout->addWidget(frameTimeBox);
 
     connectUIElements();
 
@@ -388,6 +434,17 @@ void MainWindow::onExtraCredit4() {
 
 void MainWindow::connectFinalProject() {
     connect(depthView, &QCheckBox::clicked, this, &MainWindow::onDepthView);
+
+    auto changed = [this] { realtime->settingsChanged(); };
+    connect(shadowsBox, &QCheckBox::clicked, this, [=](bool on) { settings.shadowsEnabled = on; changed(); });
+    connect(shadowResBox, &QComboBox::currentIndexChanged, this, [=](int) {
+        settings.shadowMapResolution = shadowResBox->currentData().toInt(); changed(); });
+    connect(shadowBiasBox, &QDoubleSpinBox::valueChanged, this, [=](double v) { settings.shadowBias = float(v); changed(); });
+    connect(showShadowMapBox, &QCheckBox::clicked, this, [=](bool on) { settings.showShadowMap = on; changed(); });
+    connect(softModeBox, &QComboBox::currentIndexChanged, this, [=](int i) { settings.softShadowMode = i; changed(); });
+    connect(pcfRadiusBox, &QSpinBox::valueChanged, this, [=](int r) { settings.pcfRadius = r; changed(); });
+    connect(lightSizeBox, &QDoubleSpinBox::valueChanged, this, [=](double v) { settings.lightSize = float(v); changed(); });
+    connect(frameTimeBox, &QCheckBox::clicked, this, [=](bool on) { settings.printFrameTime = on; changed(); });
 }
 
 void MainWindow::onDepthView() {

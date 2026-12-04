@@ -17,6 +17,17 @@ struct Settings {
     bool extraCredit4 = false;
     // ---- Final project feature toggles ----
     bool showDepth = false;   // Depth Buffers: show linearized depth instead of color
+    // Shadow Mapping
+    bool shadowsEnabled = false;
+    int shadowMapResolution = 2048;
+    float shadowBias = 0.005f;
+    bool showShadowMap = false;     // debug: show the light's depth map
+    // Realtime Soft Shadows
+    int softShadowMode = 0;         // 0 = hard, 1 = PCF, 2 = PCSS
+    int pcfRadius = 1;              // PCF kernel = (2r+1) x (2r+1)
+    float lightSize = 0.02f;        // PCSS light size (shadow-map UV units)
+    // Performance tests
+    bool printFrameTime = false;
 };
 
 

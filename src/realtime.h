@@ -94,6 +94,26 @@ private:
     GLuint m_postShader = 0;
     GLuint m_quadVAO = 0, m_quadVBO = 0;
 
+    // ---- Shadow Mapping ----
+    struct ShadowFBO { GLuint fbo = 0; GLuint depthTex = 0; int size = 0; };
+    void createShadowFBO(int size);
+    void destroyShadowFBO();
+    bool computeLightSpaceMatrix(glm::mat4 &out) const;  // false if no shadow-casting light
+    void renderShadowPass(const glm::mat4 &lightSpace);
+
+    ShadowFBO m_shadowFBO;
+    GLuint m_shadowShader = 0;
+    int m_shadowLightIndex = -1;        // first directional light, else first spot light
+    glm::vec3 m_sceneCenter{0.f};
+    float m_sceneRadius = 1.f;
+    glm::mat4 m_lightSpaceMatrix{1.f};
+    bool m_hasShadowLight = false;
+
+    // Frame timing (soft shadow performance tests)
+    QElapsedTimer m_frameTimer;
+    double m_frameTimeAccumMs = 0.0;
+    int m_frameTimeCount = 0;
+
     void loadScene();
     void uploadSceneUniforms();
     void updateTessellation();

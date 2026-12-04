@@ -54,6 +54,56 @@ float spotFalloff(Light light, vec3 toFragment) {
     return 1.0 - (-2.0 * t * t * t + 3.0 * t * t);
 }
 
+// ---------- Shadow Mapping + Realtime Soft Shadows ----------
+uniform mat4 lightSpaceMatrix;
+uniform sampler2D shadowMap;
+uniform bool shadowsEnabled;
+uniform int shadowLightIndex;
+uniform float shadowBias;
+uniform int softShadowMode;   // 0 hard, 1 PCF, 2 PCSS
+uniform int pcfRadius;
+uniform float lightSize;
+
+// Fraction of the (2r+1)^2 samples, spaced stepUV apart, that are lit
+float pcf(vec2 uv, float depth, vec2 stepUV, int r) {
+    float lit = 0.0;
+    for (int x = -r; x <= r; x++)
+        for (int y = -r; y <= r; y++)
+            lit += depth > texture(shadowMap, uv + vec2(x, y) * stepUV).r ? 0.0 : 1.0;
+    float n = float(2 * r + 1);
+    return lit / (n * n);
+}
+
+// 1 = fully lit, 0 = fully in shadow
+float shadowVisibility(vec3 N, vec3 L) {
+    vec4 lightSpacePos = lightSpaceMatrix * vec4(worldPosition, 1.0);
+    vec3 p = lightSpacePos.xyz / lightSpacePos.w * 0.5 + 0.5;    // light NDC -> [0,1]
+    if (p.z > 1.0 || any(lessThan(p.xy, vec2(0.0))) || any(greaterThan(p.xy, vec2(1.0))))
+        return 1.0;                                              // outside the light frustum
+    float NdotL = max(dot(N, L), 0.0);
+    float bias = max(shadowBias * (1.0 - NdotL), 0.1 * shadowBias);   // slope-scaled bias
+    float depth = p.z - bias;
+    vec2 texel = 1.0 / vec2(textureSize(shadowMap, 0));
+
+    if (softShadowMode == 0) return pcf(p.xy, depth, texel, 0);          // hard
+    if (softShadowMode == 1) return pcf(p.xy, depth, texel, pcfRadius);  // fixed-width PCF
+
+    // PCSS step 1: average depth of the blockers around this point
+    float blockerSum = 0.0;
+    int blockers = 0;
+    for (int x = -2; x <= 2; x++)
+        for (int y = -2; y <= 2; y++) {
+            float d = texture(shadowMap, p.xy + vec2(x, y) * (lightSize / 2.0)).r;
+            if (d < depth) { blockerSum += d; blockers++; }
+        }
+    if (blockers == 0) return 1.0;
+    float blocker = blockerSum / float(blockers);
+    // Step 2: penumbra widens with the receiver-blocker gap (sharp at contact)
+    float penumbraUV = lightSize * (depth - blocker) / max(blocker, 1e-4);
+    // Step 3: 7x7 PCF over that width
+    return pcf(p.xy, depth, max(vec2(penumbraUV / 3.0), texel), 3);
+}
+
 void main() {
     vec3 N = normalize(worldNormal);
     vec3 V = normalize(cameraPosition - worldPosition);
@@ -89,7 +139,9 @@ void main() {
         // pow(0, y) is undefined for y <= 0, so only evaluate when RdotV > 0
         vec3 specular = (RdotV > 0.0) ? ks * cSpecular * pow(RdotV, shininess) : vec3(0.0);
 
-        color += intensity * light.color * (diffuse + specular);
+        // Shadow Mapping: only the shadow-casting light is occluded; ambient is untouched
+        float vis = (shadowsEnabled && i == shadowLightIndex) ? shadowVisibility(N, L) : 1.0;
+        color += vis * intensity * light.color * (diffuse + specular);
     }
 
     fragColor = vec4(clamp(color, 0.0, 1.0), 1.0);

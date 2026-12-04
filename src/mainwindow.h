@@ -2,6 +2,7 @@
 
 #include <QMainWindow>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QSlider>
 #include <QSpinBox>
 #include <QDoubleSpinBox>
@@ -49,6 +50,14 @@ private:
     QSlider *farSlider;
     QDoubleSpinBox *nearBox;
     QDoubleSpinBox *farBox;
+    QCheckBox *shadowsBox;
+    QComboBox *shadowResBox;
+    QDoubleSpinBox *shadowBiasBox;
+    QCheckBox *showShadowMapBox;
+    QComboBox *softModeBox;
+    QSpinBox *pcfRadiusBox;
+    QDoubleSpinBox *lightSizeBox;
+    QCheckBox *frameTimeBox;
 
     // Extra Credit:
     QCheckBox *ec1;

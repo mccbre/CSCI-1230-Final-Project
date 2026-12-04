@@ -9,6 +9,44 @@
 #include "settings.h"
 #include "shapes/primitives.h"
 #include "utils/shaderloader.h"
+#include <limits>
+#include "utils/transforms.h"
+
+namespace {
+    // Hand-written light matrices (same conventions as Camera; no glm::lookAt etc.)
+    glm::mat4 lookAtMatrix(const glm::vec3 &eye, const glm::vec3 &target, glm::vec3 up) {
+        glm::vec3 w = glm::normalize(eye - target);
+        if (std::abs(glm::dot(up, w)) > 0.99f) up = glm::vec3(1.f, 0.f, 0.f);  // light pointing straight down
+        glm::vec3 u = glm::normalize(glm::cross(up, w));
+        glm::vec3 v = glm::cross(w, u);
+        glm::mat4 rotation(
+            u.x, v.x, w.x, 0.f,
+            u.y, v.y, w.y, 0.f,
+            u.z, v.z, w.z, 0.f,
+            0.f, 0.f, 0.f, 1.f);
+        return rotation * transforms::translate(-eye);
+    }
+
+    glm::mat4 orthoMatrix(float halfW, float halfH, float n, float f) {
+        glm::mat4 m(1.f);
+        m[0][0] = 1.f / halfW;
+        m[1][1] = 1.f / halfH;
+        m[2][2] = -2.f / (f - n);
+        m[3][2] = -(f + n) / (f - n);
+        return m;
+    }
+
+    glm::mat4 perspectiveMatrix(float fovY, float aspect, float n, float f) {
+        float t = 1.f / std::tan(fovY / 2.f);
+        glm::mat4 m(0.f);
+        m[0][0] = t / aspect;
+        m[1][1] = t;
+        m[2][2] = (f + n) / (n - f);
+        m[2][3] = -1.f;
+        m[3][2] = 2.f * f * n / (n - f);
+        return m;
+    }
+} // namespace
 
 // ================== Rendering the Scene!
 
@@ -49,6 +87,9 @@ void Realtime::finish() {
     glDeleteBuffers(1, &m_quadVBO);
     glDeleteVertexArrays(1, &m_quadVAO);
     glDeleteProgram(m_postShader);
+
+    destroyShadowFBO();
+    glDeleteProgram(m_shadowShader);
 
     this->doneCurrent();
 }
@@ -102,6 +143,14 @@ void Realtime::initializeGL() {
     glUseProgram(0);
     createFullscreenQuad();
 
+    m_shadowShader = ShaderLoader::createShaderProgram(":/resources/shaders/shadow.vert",
+                                                       ":/resources/shaders/shadow.frag");
+    glUseProgram(m_shader);
+    glUniform1i(glGetUniformLocation(m_shader, "shadowMap"), 2);      // texture unit 2
+    glUseProgram(m_postShader);
+    glUniform1i(glGetUniformLocation(m_postShader, "shadowTex"), 2);
+    glUseProgram(0);
+
     m_camera.setAspectRatio(float(size().width()) / float(size().height()));
     m_camera.setClipPlanes(settings.nearPlane, settings.farPlane);
 
@@ -123,6 +172,17 @@ void Realtime::paintGL() {
         createSceneFBO(width, height);   // viewport is in pixels, so Retina is handled
     }
 
+    if (settings.printFrameTime) m_frameTimer.start();
+
+    // ---- Pass 0: shadow map from the light's point of view
+    m_hasShadowLight = m_sceneLoaded && computeLightSpaceMatrix(m_lightSpaceMatrix);
+    if (m_hasShadowLight && (settings.shadowsEnabled || settings.showShadowMap)) {
+        if (m_shadowFBO.size != settings.shadowMapResolution) {
+            createShadowFBO(settings.shadowMapResolution);
+        }
+        renderShadowPass(m_lightSpaceMatrix);
+    }
+
     // Pass 1: scene -> offscreen FBO (color + depth texture)
     glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO.fbo);
     glViewport(0, 0, width, height);
@@ -134,6 +194,18 @@ void Realtime::paintGL() {
     glViewport(viewport[0], viewport[1], width, height);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     renderCompositePass();
+
+
+
+    if (settings.printFrameTime) {
+        glFinish();   // wait for the GPU so the number is real render time
+        m_frameTimeAccumMs += m_frameTimer.nsecsElapsed() / 1e6;
+        if (++m_frameTimeCount == 60) {
+            std::cout << "Frame time (avg of 60): " << m_frameTimeAccumMs / 60.0 << " ms" << std::endl;
+            m_frameTimeAccumMs = 0.0;
+            m_frameTimeCount = 0;
+        }
+    }
 }
 
 void Realtime::renderScenePass() {
@@ -143,6 +215,19 @@ void Realtime::renderScenePass() {
     glUniformMatrix4fv(m_uniforms.proj, 1, GL_FALSE, &m_camera.getProjectionMatrix()[0][0]);
     glm::vec3 camPos = m_camera.getPosition();
     glUniform3fv(m_uniforms.cameraPos, 1, &camPos[0]);
+
+    // Shadow Mapping + Soft Shadows uniforms
+    bool useShadows = settings.shadowsEnabled && m_hasShadowLight;
+    glUniform1i(glGetUniformLocation(m_shader, "shadowsEnabled"), useShadows);
+    glUniform1i(glGetUniformLocation(m_shader, "shadowLightIndex"), useShadows ? m_shadowLightIndex : -1);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "lightSpaceMatrix"), 1, GL_FALSE, &m_lightSpaceMatrix[0][0]);
+    glUniform1f(glGetUniformLocation(m_shader, "shadowBias"), settings.shadowBias);
+    glUniform1i(glGetUniformLocation(m_shader, "softShadowMode"), settings.softShadowMode);
+    glUniform1i(glGetUniformLocation(m_shader, "pcfRadius"), settings.pcfRadius);
+    glUniform1f(glGetUniformLocation(m_shader, "lightSize"), settings.lightSize);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, useShadows ? m_shadowFBO.depthTex : 0);
+    glActiveTexture(GL_TEXTURE0);
 
     // Extra credit 3: wireframe view, to make tessellation/LOD changes visible
     glPolygonMode(GL_FRONT_AND_BACK, settings.extraCredit3 ? GL_LINE : GL_FILL);
@@ -171,8 +256,12 @@ void Realtime::renderCompositePass() {
     glBindTexture(GL_TEXTURE_2D, m_sceneFBO.colorTex);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, m_sceneFBO.depthTex);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, m_shadowFBO.depthTex);
 
     glUniform1i(glGetUniformLocation(m_postShader, "showDepth"), settings.showDepth);
+    glUniform1i(glGetUniformLocation(m_postShader, "showShadowMap"),
+                settings.showShadowMap && m_hasShadowLight);
     glUniform1f(glGetUniformLocation(m_postShader, "nearPlane"), settings.nearPlane);
     glUniform1f(glGetUniformLocation(m_postShader, "farPlane"),  settings.farPlane);
 
@@ -180,9 +269,10 @@ void Realtime::renderCompositePass() {
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);
 
-    glBindTexture(GL_TEXTURE_2D, 0);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, 0);
+    for (GLenum unit : {GL_TEXTURE2, GL_TEXTURE1, GL_TEXTURE0}) {
+        glActiveTexture(unit);
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
     glUseProgram(0);
     glEnable(GL_DEPTH_TEST);
 }
@@ -251,6 +341,79 @@ void Realtime::createFullscreenQuad() {
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
+// ================== Shadow Mapping
+
+void Realtime::createShadowFBO(int size) {
+    destroyShadowFBO();
+    m_shadowFBO.size = size;
+
+    glGenTextures(1, &m_shadowFBO.depthTex);
+    glBindTexture(GL_TEXTURE_2D, m_shadowFBO.depthTex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, size, size, 0,
+                 GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    // Outside the map = depth 1.0 = "nothing in the way" = lit
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+    const float border[] = {1.f, 1.f, 1.f, 1.f};
+    glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, border);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    glGenFramebuffers(1, &m_shadowFBO.fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_shadowFBO.fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_shadowFBO.depthTex, 0);
+    glDrawBuffer(GL_NONE);   // depth only
+    glReadBuffer(GL_NONE);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        std::cerr << "Shadow FBO is incomplete!" << std::endl;
+    }
+}
+
+void Realtime::destroyShadowFBO() {
+    if (m_shadowFBO.fbo) glDeleteFramebuffers(1, &m_shadowFBO.fbo);
+    if (m_shadowFBO.depthTex) glDeleteTextures(1, &m_shadowFBO.depthTex);
+    m_shadowFBO = ShadowFBO{};
+}
+
+bool Realtime::computeLightSpaceMatrix(glm::mat4 &out) const {
+    if (m_shadowLightIndex < 0) return false;
+    const SceneLightData &light = m_renderData.lights[m_shadowLightIndex];
+    const glm::vec3 dir = glm::normalize(glm::vec3(light.dir));
+    const glm::vec3 up(0.f, 1.f, 0.f);
+    const float R = std::max(m_sceneRadius, 0.01f);
+
+    if (light.type == LightType::LIGHT_DIRECTIONAL) {
+        // Orthographic box that tightly contains the scene's bounding sphere
+        glm::vec3 eye = m_sceneCenter - dir * (2.f * R);
+        out = orthoMatrix(R, R, 0.5f * R, 3.5f * R) * lookAtMatrix(eye, m_sceneCenter, up);
+    } else {
+        // Spot light: perspective frustum matching the cone
+        glm::vec3 pos = glm::vec3(light.pos);
+        float fov = std::min(2.f * light.angle + 0.1f, glm::radians(170.f));
+        float farPlane = glm::length(m_sceneCenter - pos) + R;
+        out = perspectiveMatrix(fov, 1.f, 0.1f, farPlane) * lookAtMatrix(pos, pos + dir, up);
+    }
+    return true;
+}
+
+void Realtime::renderShadowPass(const glm::mat4 &lightSpace) {
+    glBindFramebuffer(GL_FRAMEBUFFER, m_shadowFBO.fbo);
+    glViewport(0, 0, m_shadowFBO.size, m_shadowFBO.size);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+
+    glUseProgram(m_shadowShader);
+    glUniformMatrix4fv(glGetUniformLocation(m_shadowShader, "lightSpaceMatrix"), 1, GL_FALSE, &lightSpace[0][0]);
+    GLint modelLoc = glGetUniformLocation(m_shadowShader, "modelMatrix");
+    for (const DrawObject &obj : m_objects) {
+        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, &obj.modelMatrix[0][0]);
+        int lod = settings.extraCredit1 ? lodLevel(obj) : 0;   // match the scene pass's geometry
+        m_shapeBuffers[obj.shapeIndex][lod].draw();
+    }
+    glUseProgram(0);
+}
+
 void Realtime::resizeGL(int w, int h) {
     // Tells OpenGL how big the screen is
     glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
@@ -317,6 +480,26 @@ void Realtime::loadScene() {
                                    glm::length(glm::vec3(shape.ctm[2]))});
         float radius = 0.866f * maxScale;
         m_objects.push_back({index, shape.ctm, normalMatrix, shape.primitive.material, center, radius});
+    }
+
+    // Shadow Mapping: scene bounds (to fit the light frustum) + which light casts shadows
+    m_sceneCenter = glm::vec3(0.f);
+    m_sceneRadius = 1.f;
+    if (!m_objects.empty()) {
+        glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+        for (const DrawObject &o : m_objects) {
+            lo = glm::min(lo, o.center - glm::vec3(o.radius));
+            hi = glm::max(hi, o.center + glm::vec3(o.radius));
+        }
+        m_sceneCenter = 0.5f * (lo + hi);
+        m_sceneRadius = 0.5f * glm::length(hi - lo);
+    }
+    m_shadowLightIndex = -1;
+    int usableLights = std::min(int(m_renderData.lights.size()), kMaxLights);
+    for (LightType wanted : {LightType::LIGHT_DIRECTIONAL, LightType::LIGHT_SPOT}) {
+        for (int i = 0; i < usableLights && m_shadowLightIndex < 0; i++) {
+            if (m_renderData.lights[i].type == wanted) m_shadowLightIndex = i;
+        }
     }
 
     m_camera.setFromScene(m_renderData.cameraData);
