@@ -10,6 +10,8 @@
 #include <QScreen>
 #include <QSettings>
 #include <QThread>
+#include <fstream>
+#include <functional>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -179,6 +181,219 @@ int runBatch(const QString &repoRoot) {
     return 0;
 }
 
+// ============================================================================
+// Final project batch mode: renders every Project 6 test image, measures
+// frame times for the soft-shadow modes, and writes a Markdown section you
+// can paste into submission.md.
+//
+//   projects_realtime --batch-final [path/to/repo]
+//
+// Outputs (relative to the repo root):
+//   student_outputs/final/*.png
+//   student_outputs/final/README_section.md
+// ============================================================================
+
+struct FinalJob {
+    std::string section;                       // Markdown heading it goes under
+    std::string scene;                         // relative to repo root
+    std::string output;                        // file name inside student_outputs/final/
+    std::string caption;                       // shown under the image
+    std::function<void(Settings &)> configure; // changes from the baseline
+};
+
+// Baseline for every job, so each image differs only in what its job sets
+void resetFinalSettings(const std::string &scenePath) {
+    settings = Settings{};
+    settings.sceneFilePath = scenePath;
+    settings.shapeParameter1 = 20;
+    settings.shapeParameter2 = 20;
+    settings.nearPlane = 0.1f;
+    settings.farPlane = 50.f;
+    settings.shadowMapResolution = 2048;
+    settings.shadowBias = 0.005f;
+    settings.softShadowMode = 0;
+    settings.pcfRadius = 1;
+    settings.lightSize = 0.02f;
+}
+
+std::vector<FinalJob> finalJobs() {
+    const std::string S = "scenes/";
+    const std::string depth = "Depth Buffers", shadow = "Shadow Mapping", soft = "Realtime Soft Shadows";
+    auto shadowsOn = [](Settings &s) { s.shadowsEnabled = true; };
+
+    return {
+             // ---------------- Depth Buffers ----------------
+             {depth, S + "depth_distances.json", "depth_color.png",
+              "Color render of the depth test scene (reference)", [](Settings &s) { s.farPlane = 30.f; }},
+             {depth, S + "depth_distances.json", "depth_far10.png",
+              "Depth view, near 0.1 / far 10: everything past 10 units is white",
+              [](Settings &s) { s.showDepth = true; s.farPlane = 10.f; }},
+             {depth, S + "depth_distances.json", "depth_far30.png",
+              "Depth view, near 0.1 / far 30: all four objects in distinct grays",
+              [](Settings &s) { s.showDepth = true; s.farPlane = 30.f; }},
+             {depth, S + "depth_distances.json", "depth_far100.png",
+              "Depth view, near 0.1 / far 100: same scene compressed into the dark end",
+              [](Settings &s) { s.showDepth = true; s.farPlane = 100.f; }},
+             {depth, S + "depth_distances.json", "depth_near3.png",
+              "Depth view, near 3 / far 30: the near red sphere is clipped",
+              [](Settings &s) { s.showDepth = true; s.nearPlane = 3.f; s.farPlane = 30.f; }},
+             {depth, S + "depth_empty.json", "depth_empty.png",
+              "Edge case: empty scene, every pixel at the far plane (white)",
+              [](Settings &s) { s.showDepth = true; }},
+             {depth, S + "spaceship_earth_night.json", "depth_spaceship.png",
+              "Depth view of our final scene", [](Settings &s) { s.showDepth = true; s.farPlane = 100.f; }},
+
+             // ---------------- Shadow Mapping ----------------
+             {shadow, S + "shadow_basic.json", "shadow_off.png", "Shadow mapping off (reference)", [](Settings &) {}},
+             {shadow, S + "shadow_basic.json", "shadow_on.png", "Shadow mapping on, directional light", shadowsOn},
+             {shadow, S + "shadow_overhead.json", "shadow_dir_overhead.png",
+              "Light direction: nearly overhead, short shadows", shadowsOn},
+             {shadow, S + "shadow_grazing.json", "shadow_dir_grazing.png",
+              "Light direction: low grazing angle, long shadows", shadowsOn},
+             {shadow, S + "shadow_grazing.json", "shadow_bias_0.png",
+              "Bias 0: shadow acne (self-shadowing stripes)",
+              [](Settings &s) { s.shadowsEnabled = true; s.shadowBias = 0.f; }},
+             {shadow, S + "shadow_grazing.json", "shadow_bias_0005.png",
+              "Bias 0.005: clean shadows", [](Settings &s) { s.shadowsEnabled = true; s.shadowBias = 0.005f; }},
+             {shadow, S + "shadow_grazing.json", "shadow_bias_005.png",
+              "Bias 0.05: peter-panning (shadows detach from objects)",
+              [](Settings &s) { s.shadowsEnabled = true; s.shadowBias = 0.05f; }},
+             {shadow, S + "shadow_basic.json", "shadow_res_256.png",
+              "Shadow map 256x256: blocky edges",
+              [](Settings &s) { s.shadowsEnabled = true; s.shadowMapResolution = 256; }},
+             {shadow, S + "shadow_basic.json", "shadow_res_1024.png", "Shadow map 1024x1024",
+              [](Settings &s) { s.shadowsEnabled = true; s.shadowMapResolution = 1024; }},
+             {shadow, S + "shadow_basic.json", "shadow_res_4096.png", "Shadow map 4096x4096: crisp edges",
+              [](Settings &s) { s.shadowsEnabled = true; s.shadowMapResolution = 4096; }},
+             {shadow, S + "shadow_spot.json", "shadow_spot.png", "Spot light (perspective shadow map)", shadowsOn},
+             {shadow, S + "shadow_basic.json", "shadowmap_view_directional.png",
+              "Debug: directional light's depth map (orthographic)",
+              [](Settings &s) { s.shadowsEnabled = true; s.showShadowMap = true; }},
+             {shadow, S + "shadow_spot.json", "shadowmap_view_spot.png",
+              "Debug: spot light's depth map (perspective)",
+              [](Settings &s) { s.shadowsEnabled = true; s.showShadowMap = true; }},
+             {shadow, S + "spaceship_earth_night.json", "shadow_spaceship.png",
+              "Shadows in our final scene (4096 map)",
+              [](Settings &s) { s.shadowsEnabled = true; s.shadowMapResolution = 4096; s.farPlane = 100.f; }},
+
+             // ---------------- Realtime Soft Shadows ----------------
+             {soft, S + "shadow_basic.json", "soft_hard.png", "Hard shadows (reference)", shadowsOn},
+             {soft, S + "shadow_basic.json", "soft_pcf1.png", "PCF radius 1 (3x3 kernel)",
+              [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 1; s.pcfRadius = 1; }},
+             {soft, S + "shadow_basic.json", "soft_pcf2.png", "PCF radius 2 (5x5 kernel)",
+              [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 1; s.pcfRadius = 2; }},
+             {soft, S + "shadow_basic.json", "soft_pcf3.png", "PCF radius 3 (7x7 kernel)",
+              [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 1; s.pcfRadius = 3; }},
+             {soft, S + "shadow_pcss.json", "soft_pcss_vs_pcf.png",
+              "PCF radius 2 on the PCSS scene: same blur everywhere",
+              [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 1; s.pcfRadius = 2; }},
+             {soft, S + "shadow_pcss.json", "soft_pcss_0005.png", "PCSS, light size 0.005: nearly hard",
+              [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 2; s.lightSize = 0.005f; }},
+             {soft, S + "shadow_pcss.json", "soft_pcss_002.png",
+              "PCSS, light size 0.02: sharp at the pole's base, softer for higher spheres",
+              [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 2; s.lightSize = 0.02f; }},
+             {soft, S + "shadow_pcss.json", "soft_pcss_005.png", "PCSS, light size 0.05: very soft penumbrae",
+              [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 2; s.lightSize = 0.05f; }},
+             {soft, S + "shadow_spot.json", "soft_pcss_spot.png", "PCSS with the spot light",
+              [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 2; }},
+             };
+}
+
+struct TimingJob { std::string label; std::function<void(Settings &)> configure; };
+
+int runFinalBatch(const QString &repoRoot) {
+    QDir root(repoRoot);
+    if (!root.exists("scenes")) {
+        std::cerr << "Batch-final: " << root.absolutePath().toStdString()
+        << "/scenes not found. Run from your repo root (or pass its path)." << std::endl;
+        return 1;
+    }
+    const QString outDir = root.absoluteFilePath("student_outputs/final");
+    QDir().mkpath(outDir);
+
+    // Same widget setup as --batch (images come out 1092 x 818)
+    constexpr int kOutputWidth = 1092, kOutputHeight = 818;
+    Realtime realtime;
+    qreal dpr = QGuiApplication::primaryScreen()->devicePixelRatio();
+    realtime.resize(qRound(kOutputWidth / dpr), qRound(kOutputHeight / dpr));
+    realtime.show();
+    QElapsedTimer timeout;
+    timeout.start();
+    while (!realtime.isValid() && timeout.elapsed() < 10000) processEventsFor(20);
+    if (!realtime.isValid()) {
+        std::cerr << "Batch-final: OpenGL failed to initialize." << std::endl;
+        return 1;
+    }
+    processEventsFor(200);
+
+    auto load = [&](const std::string &scene, const std::function<void(Settings &)> &configure) {
+        resetFinalSettings(root.absoluteFilePath(QString::fromStdString(scene)).toStdString());
+        configure(settings);
+        realtime.sceneChanged();
+        realtime.settingsChanged();
+        processEventsFor(50);
+    };
+
+    // ---- 1. Images
+    std::ofstream md((outDir + "/README_section.md").toStdString());
+    std::string currentSection;
+    int saved = 0, skipped = 0;
+    for (const FinalJob &job : finalJobs()) {
+        if (!root.exists(QString::fromStdString(job.scene))) {
+            std::cout << "  skip  " << job.output << "  (missing " << job.scene << ")" << std::endl;
+            skipped++;
+            continue;
+        }
+        load(job.scene, job.configure);
+        std::string outputPath = (outDir + "/").toStdString() + job.output;
+        realtime.saveViewportImage(outputPath);
+        std::cout << "  saved " << job.output << std::endl;
+        saved++;
+
+        if (job.section != currentSection) {
+            currentSection = job.section;
+            md << "\n## " << currentSection << "\n\n";
+        }
+        md << "**" << job.caption << "** (`" << job.scene << "`)\n\n"
+           << "![" << job.caption << "](student_outputs/final/" << job.output << ")\n\n";
+    }
+
+    // ---- 2. Soft shadow timings (same scene/view, only the filter changes)
+    const std::string timingScene = "scenes/shadow_basic.json";
+    const std::vector<TimingJob> timingJobs = {
+                                                {"Shadows off",       [](Settings &) {}},
+                                                {"Hard",              [](Settings &s) { s.shadowsEnabled = true; }},
+                                                {"PCF r=1 (3x3)",     [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 1; s.pcfRadius = 1; }},
+                                                {"PCF r=3 (7x7)",     [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 1; s.pcfRadius = 3; }},
+                                                {"PCF r=5 (11x11)",   [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 1; s.pcfRadius = 5; }},
+                                                {"PCSS (size 0.02)",  [](Settings &s) { s.shadowsEnabled = true; s.softShadowMode = 2; }},
+                                                };
+    if (root.exists(QString::fromStdString(timingScene))) {
+        constexpr int kWarmup = 5, kFrames = 60;
+        md << "\n## Soft shadow performance\n\n"
+           << "`" << timingScene << "`, " << kOutputWidth << "x" << kOutputHeight
+           << ", 2048 shadow map, average of " << kFrames << " frames "
+           << "(includes frame readback, so compare rows rather than absolute values).\n\n"
+           << "| Mode | Avg frame time (ms) |\n|---|---|\n";
+        std::cout << "\nTimings:" << std::endl;
+        for (const TimingJob &t : timingJobs) {
+            load(timingScene, t.configure);
+            for (int i = 0; i < kWarmup; i++) realtime.grabFramebuffer();
+            QElapsedTimer timer;
+            timer.start();
+            for (int i = 0; i < kFrames; i++) realtime.grabFramebuffer();   // renders + waits for GPU
+            double ms = timer.nsecsElapsed() / 1e6 / kFrames;
+            std::cout << "  " << t.label << ": " << ms << " ms" << std::endl;
+            md << "| " << t.label << " | " << QString::number(ms, 'f', 2).toStdString() << " |\n";
+        }
+    }
+
+    realtime.finish();
+    std::cout << "\nBatch-final done: " << saved << " images, " << skipped << " skipped.\n"
+              << "Markdown: student_outputs/final/README_section.md" << std::endl;
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char *argv[]) {
@@ -198,6 +413,11 @@ int main(int argc, char *argv[]) {
     if (batchIndex >= 0) {
         QString repoRoot = (batchIndex + 1 < args.size()) ? args[batchIndex + 1] : QDir::currentPath();
         return runBatch(repoRoot);
+    }
+    int finalIndex = int(args.indexOf("--batch-final"));
+    if (finalIndex >= 0) {
+        QString repoRoot = (finalIndex + 1 < args.size()) ? args[finalIndex + 1] : QDir::currentPath();
+        return runFinalBatch(repoRoot);
     }
 
     MainWindow w;
