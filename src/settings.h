@@ -17,6 +17,9 @@ struct Settings {
     bool extraCredit4 = false;
     // ---- Final project feature toggles ----
     bool showDepth = false;   // Depth Buffers: show linearized depth instead of color
+    bool normalMapping = true;
+    bool instancing = true;
+    bool lsystemTrees = true;
 };
 
 

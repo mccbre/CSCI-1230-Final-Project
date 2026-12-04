@@ -25,7 +25,7 @@ void MainWindow::initialize() {
     font.setPointSize(12);
     font.setBold(true);
     QLabel *tesselation_label = new QLabel(); // Parameters label
-    tesselation_label->setText("Tesselation");
+    tesselation_label->setText("Tessellation");
     tesselation_label->setFont(font);
     QLabel *camera_label = new QLabel(); // Camera label
     camera_label->setText("Camera");
@@ -128,14 +128,14 @@ void MainWindow::initialize() {
     farSlider = new QSlider(Qt::Orientation::Horizontal); // Far plane slider
     farSlider->setTickInterval(1);
     farSlider->setMinimum(1000);
-    farSlider->setMaximum(10000);
-    farSlider->setValue(10000);
+    farSlider->setMaximum(50000);
+    farSlider->setValue(36000);
 
     farBox = new QDoubleSpinBox();
     farBox->setMinimum(10.f);
-    farBox->setMaximum(100.f);
+    farBox->setMaximum(500.f);
     farBox->setSingleStep(0.1f);
-    farBox->setValue(100.f);
+    farBox->setValue(360.f);
 
     // Adds the slider and number box to the parameter layouts
     lnear->addWidget(nearSlider);
@@ -194,12 +194,12 @@ void MainWindow::initialize() {
     connectUIElements();
 
     // Set default values of 5 for tesselation parameters
-    onValChangeP1(5);
-    onValChangeP2(5);
+    onValChangeP1(10);
+    onValChangeP2(10);
 
     // Set default values for near and far planes
-    onValChangeNearBox(0.1f);
-    onValChangeFarBox(10.f);
+    onValChangeNearBox(0.5f);
+    onValChangeFarBox(300.f);
 }
 
 void MainWindow::finish() {

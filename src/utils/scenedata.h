@@ -18,7 +18,10 @@ enum class PrimitiveType {
     PRIMITIVE_CONE,
     PRIMITIVE_CYLINDER,
     PRIMITIVE_SPHERE,
-    PRIMITIVE_MESH
+    PRIMITIVE_MESH,
+    PRIMITIVE_GEODESIC,
+    PRIMITIVE_PLANT,
+    PRIMITIVE_LAGOON
 };
 
 // Enum of the types of transformations that can be applied
@@ -147,6 +150,11 @@ struct ScenePrimitive {
     PrimitiveType type;
     SceneMaterial material;
     std::string meshfile; // Used for triangle meshes
+    std::string species = "tree";
+    int seed = 1;
+    bool fruit = false;
+    std::string shape = "sphere";
+    int iterations = 0;
 };
 
 // Struct which contains data for a transformation.

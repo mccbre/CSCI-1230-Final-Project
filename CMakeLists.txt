@@ -45,12 +45,31 @@ add_executable(${PROJECT_NAME}
     src/utils/transforms.h
     src/camera/camera.h
     src/camera/camera.cpp
+    src/camera/camerapath.h
+    src/camera/camerapath.cpp
+
     src/shapes/shape.h
     src/shapes/shape.cpp
     src/shapes/primitives.h
     src/shapes/primitives.cpp
+    src/shapes/geodesicsphere.h
+    src/shapes/geodesicsphere.cpp
+    src/shapes/lagoon.h
+    src/shapes/lagoon.cpp
     src/gl/shapebuffer.h
     src/gl/shapebuffer.cpp
+    src/gl/normalmap.h
+    src/gl/normalmap.cpp
+    src/lsystem/lsystem.h
+    src/lsystem/lsystem.cpp
+    src/lsystem/turtle.h
+    src/lsystem/turtle.cpp
+    src/lsystem/trees.h
+    src/lsystem/trees.cpp
+    src/lsystem/species.h
+    src/lsystem/species.cpp
+
+
 
 )
 
@@ -58,8 +77,7 @@ add_executable(${PROJECT_NAME}
 add_subdirectory(glm)
 
 # GLEW: this creates its library and allows you to `#include "GL/glew.h"`
-add_library(StaticGLEW STATIC glew/src/glew.c
-    resources/shaders/postprocess.frag)
+add_library(StaticGLEW STATIC glew/src/glew.c)
 include_directories(${PROJECT_NAME} PRIVATE glew/include)
 
 # Specifies libraries to be linked (Qt components, glew, etc)

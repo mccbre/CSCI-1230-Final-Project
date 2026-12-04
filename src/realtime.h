@@ -20,6 +20,8 @@
 #include "gl/shapebuffer.h"
 #include "shapes/shape.h"
 #include "utils/sceneparser.h"
+#include "camera/camerapath.h"
+#include "lsystem/trees.h"
 
 class Realtime : public QOpenGLWidget
 {
@@ -75,7 +77,7 @@ private:
         bool operator==(const TessellationKey &) const = default;
     };
 
-    struct UniformLocations { GLint model, normal, view, proj, cameraPos, cAmbient, cDiffuse, cSpecular, shininess; };
+    struct UniformLocations { GLint model, normal, view, proj, cameraPos, cAmbient, cDiffuse, cSpecular, shininess, sphereMapping, useInstancing, time, isWater, normalMapping; };
 
     // ---- Final project: render passes ----
     struct SceneFBO {
@@ -99,11 +101,34 @@ private:
     void updateTessellation();
     int lodLevel(const DrawObject &obj) const;   // extra credit: distance-based LOD
     static int shapeIndex(PrimitiveType type);
+    void setupCameraPath();
+    void renderObjectsOneByOne();
+    void renderObjectsInstanced();
+    void addLSystemTrees(const std::vector<TreePlacement> &scenePlants);
 
-    static constexpr int kNumShapeTypes = 4; // cube, cone, cylinder, sphere
+    static constexpr float kCameraPathSpeed = 1.2f;
+    static constexpr int kNumShapeTypes = 8;
+    static constexpr int kPlantSphereIndex = 6;
+    static constexpr int kPlantCylinderIndex = 7;
+    static constexpr int kGeodesicIndex = 4;
+    static constexpr int kLagoonIndex = 5;
     static constexpr int kNumLodLevels = 3;  // full, 1/2, 1/4 tessellation
     static constexpr int kMaxLights = 8;
     static constexpr int kObjectBudget = 30; // count LOD starts reducing detail above this
+    static constexpr int kNormalMapUnit = 2;
+    static constexpr int kWaterNormalUnit = 3;
+    static constexpr int kGroundNormalUnit = 4;
+    static constexpr int kTreeIterations = 4;
+    static constexpr float kPlantDetail = 0.5f;
+    static constexpr float kMinCameraHeight = 1.5f;
+    QElapsedTimer m_fpsTimer;
+    int m_frameCount = 0;
+    int m_drawCalls = 0;
+    double m_renderMs = 0.0;
+    GLuint m_detailNormalMap = 0;
+    GLuint m_waterNormalMap = 0;
+    GLuint m_groundNormalMap = 0;
+    float m_seconds = 0.f;
     bool m_glInitialized = false, m_sceneLoaded = false;
     TessellationKey m_tessKey;
     GLuint m_shader = 0;
@@ -111,7 +136,13 @@ private:
     std::array<std::unique_ptr<Shape>, kNumShapeTypes> m_shapes;
     // m_shapeBuffers[type][lod]. Without distance LOD only level 0 holds data.
     std::array<std::array<ShapeBuffer, kNumLodLevels>, kNumShapeTypes> m_shapeBuffers;
+    std::array<std::array<std::vector<float>, kNumLodLevels>, kNumShapeTypes> m_instanceData;
+    bool m_instancesDirty = true;
+    bool m_lastDistanceLod = false;
     Camera m_camera;
+    CameraPath m_cameraPath;
+    glm::vec3 m_pathCenter = glm::vec3(0.f);
+    float m_pathRadius = 1.f;
     RenderData m_renderData;
     std::vector<DrawObject> m_objects;
 };
