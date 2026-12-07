@@ -808,7 +808,8 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
     QStringList requiredFields = {"type"};
     QStringList optionalFields = {
         "meshFile", "ambient", "diffuse", "specular", "reflective", "transparent", "shininess", "ior",
-        "blend", "textureFile", "textureU", "textureV", "bumpMapFile", "bumpMapU", "bumpMapV"};
+        "blend", "textureFile", "textureU", "textureV", "bumpMapFile", "bumpMapU", "bumpMapV",
+        "species", "seed", "fruit", "shape", "iterations"};
 
     QStringList allFields = requiredFields + optionalFields;
     for (auto field : prim.keys()) {
@@ -863,11 +864,55 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
         std::filesystem::path relativePath(prim["meshFile"].toString().toStdString());
         primitive->meshfile = (basepath / relativePath).string();
     }
+    else if (primType == "geodesic") {
+        primitive->type = PrimitiveType::PRIMITIVE_GEODESIC;
+    }
+    else if (primType == "plant") {
+        primitive->type = PrimitiveType::PRIMITIVE_PLANT;
+    }
+    else if (primType == "lagoon") {
+        primitive->type = PrimitiveType::PRIMITIVE_LAGOON;
+    }
     else {
         std::cout << "unknown primitive type \"" << primType << "\"" << std::endl;
         return false;
     }
-
+    // L-system plant settings
+    if (prim.contains("species")) {
+        if (!prim["species"].isString()) {
+            std::cout << "primitive species must be of type string" << std::endl;
+            return false;
+        }
+        primitive->species = prim["species"].toString().toStdString();
+    }
+    if (prim.contains("seed")) {
+        if (!prim["seed"].isDouble ()) {
+            std::cout << "primitive seed must be a number" << std::endl;
+            return false;
+        }
+        primitive->seed = prim["seed"].toInt();
+    }
+    if (prim.contains("fruit")) {
+        if (!prim["fruit"]. isBool()) {
+            std::cout << "primitive fruit must be true or false" << std::endl;
+            return false;
+        }
+        primitive->fruit = prim["fruit"].toBool();
+    }
+    if (prim.contains("shape")) {
+        if (!prim["shape"].isString()) {
+            std::cout << "primitive shape must be of type string" << std::endl;
+            return false;
+        }
+        primitive->shape = prim["shape"].toString().toStdString();
+    }
+    if (prim.contains("iterations")) {
+        if (!prim["iterations"].isDouble() || prim["iterations"].toInt() < 0) {
+            std::cout << "primitive iterations must be a non-negative integer" << std::endl;
+            return false;
+        }
+        primitive->iterations = prim["iterations"].toInt();
+    }
     if (prim.contains("ambient")) {
         if (!prim["ambient"].isArray()) {
             std::cout << "primitive ambient must be of type array" << std::endl;

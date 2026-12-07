@@ -38,6 +38,14 @@ void Camera::rotate(const glm::vec3 &axis, float angle) {
     updateView();
 }
 
+void Camera::setPose(const glm::vec3 &pos, const glm::vec3 &look) {
+    glm::vec3 dir = glm::normalize(look);
+    m_pos = pos;
+    m_look = look;
+    m_up = std::abs(dir.y) > 0.995f ? glm::vec3(0.f, 0.f, -1.f) : glm::vec3(0.f, 1.f, 0.f);
+    updateView();
+}
+
 glm::vec3 Camera::getRight() const {
     return glm::normalize(glm::cross(m_look, m_up));
 }

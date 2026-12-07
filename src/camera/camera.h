@@ -14,6 +14,7 @@ public:
     // Movement
     void translate(const glm::vec3 &delta);               // world-space offset
     void rotate(const glm::vec3 &axis, float angle);      // rotates the look direction
+    void setPose(const glm::vec3 &pos, const glm::vec3 &look);
 
     const glm::mat4 &getViewMatrix() const       { return m_view; }
     const glm::mat4 &getProjectionMatrix() const { return m_proj; }

@@ -10,9 +10,24 @@ const std::vector<float> &Shape::generate(int param1, int param2) {
 }
 
 void Shape::insertVertex(const glm::vec3 &pos, const glm::vec3 &normal) {
-    m_vertexData.insert(m_vertexData.end(), {pos.x, pos.y, pos.z, normal.x, normal.y, normal.z});
+    // m_vertexData.insert(m_vertexData.end(), {pos.x, pos.y, pos.z, normal.x, normal.y, normal.z});
+    insertVertex(Vertex{pos, normal, glm::vec2(0.f), glm::vec4(0.f)});
 }
 
+void Shape::insertVertex(const Vertex &v) {
+    m_vertexData.insert(m_vertexData.end(), {
+        v.pos.x, v.pos.y, v.pos.z,
+        v.normal.x, v.normal.y, v.normal.z,
+        v.uv.x, v.uv.y,
+        v.tangent.x, v.tangent.y, v.tangent.z, v.tangent.w
+                                            });
+}
+
+void Shape::insertTriangle(const Vertex &a, const Vertex &b, const Vertex &c) {
+    insertVertex(a);
+    insertVertex(b);
+    insertVertex(c);
+}
 void Shape::insertTriangle(const glm::vec3 &p0, const glm::vec3 &p1, const glm::vec3 &p2,
                            const glm::vec3 &n0, const glm::vec3 &n1, const glm::vec3 &n2) {
     insertVertex(p0, n0);

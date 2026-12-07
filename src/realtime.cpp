@@ -9,11 +9,17 @@
 #include "settings.h"
 #include "shapes/primitives.h"
 #include "utils/shaderloader.h"
+
+
+#include "shapes/geodesicsphere.h"
+#include "shapes/lagoon.h"
+#include "gl/normalmap.h"
+#include <glm/gtc/matrix_transform.hpp>
 #include <limits>
 #include "utils/transforms.h"
 
 namespace {
-    // Hand-written light matrices (same conventions as Camera; no glm::lookAt etc.)
+// Hand-written light matrices (same conventions as Camera; no glm::lookAt etc.)
     glm::mat4 lookAtMatrix(const glm::vec3 &eye, const glm::vec3 &target, glm::vec3 up) {
         glm::vec3 w = glm::normalize(eye - target);
         if (std::abs(glm::dot(up, w)) > 0.99f) up = glm::vec3(1.f, 0.f, 0.f);  // light pointing straight down
@@ -71,6 +77,10 @@ Realtime::Realtime(QWidget *parent)
     m_shapes[shapeIndex(PrimitiveType::PRIMITIVE_CONE)]     = std::make_unique<Cone>();
     m_shapes[shapeIndex(PrimitiveType::PRIMITIVE_CYLINDER)] = std::make_unique<Cylinder>();
     m_shapes[shapeIndex(PrimitiveType::PRIMITIVE_SPHERE)]   = std::make_unique<Sphere>();
+    m_shapes[kGeodesicIndex] = std::make_unique<GeodesicSphere>();
+    m_shapes[kLagoonIndex] = std::make_unique<Lagoon>();
+    m_shapes[kPlantSphereIndex] = std::make_unique<Sphere>();
+    m_shapes[kPlantCylinderIndex] = std::make_unique<Cylinder>();
 }
 
 void Realtime::finish() {
@@ -87,6 +97,9 @@ void Realtime::finish() {
     glDeleteBuffers(1, &m_quadVBO);
     glDeleteVertexArrays(1, &m_quadVAO);
     glDeleteProgram(m_postShader);
+    glDeleteTextures(1, &m_detailNormalMap);
+    glDeleteTextures(1, &m_waterNormalMap);
+    glDeleteTextures(1, &m_groundNormalMap);
 
     destroyShadowFBO();
     glDeleteProgram(m_shadowShader);
@@ -117,7 +130,7 @@ void Realtime::initializeGL() {
     glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
 
     // Students: anything requiring OpenGL calls when the program starts should be done here
-    glClearColor(0.f, 0.f, 0.f, 1.f);
+    glClearColor(0.08f, 0.10f, 0.20f, 1.f);
 
     m_shader = ShaderLoader::createShaderProgram(":/resources/shaders/default.vert",
                                                  ":/resources/shaders/default.frag");
@@ -130,6 +143,20 @@ void Realtime::initializeGL() {
     m_uniforms.cDiffuse  = glGetUniformLocation(m_shader, "cDiffuse");
     m_uniforms.cSpecular = glGetUniformLocation(m_shader, "cSpecular");
     m_uniforms.shininess = glGetUniformLocation(m_shader, "shininess");
+    m_uniforms.sphereMapping = glGetUniformLocation(m_shader, "sphereMapping");
+    m_uniforms.useInstancing = glGetUniformLocation(m_shader, "useInstancing");
+    m_uniforms.time = glGetUniformLocation(m_shader, "time");
+    m_uniforms.isWater = glGetUniformLocation(m_shader, "isWater");
+    m_uniforms.normalMapping = glGetUniformLocation(m_shader, "normalMapping");
+    m_fpsTimer.start();
+    m_detailNormalMap = NormalMap::createDetailTexture();
+    m_waterNormalMap = NormalMap::createRippleTexture();
+    m_groundNormalMap = NormalMap::createTileTexture();
+    glUseProgram(m_shader);
+    glUniform1i(glGetUniformLocation(m_shader, "normalMap"), kNormalMapUnit);
+    glUniform1i(glGetUniformLocation(m_shader, "waterNormalMap"), kWaterNormalUnit);
+    glUniform1i(glGetUniformLocation(m_shader, "groundNormalMap"), kGroundNormalUnit);
+    glUseProgram(0);
 
     for (auto &lods : m_shapeBuffers) {
         for (ShapeBuffer &buffer : lods) buffer.create();
@@ -215,6 +242,10 @@ void Realtime::renderScenePass() {
     glUniformMatrix4fv(m_uniforms.proj, 1, GL_FALSE, &m_camera.getProjectionMatrix()[0][0]);
     glm::vec3 camPos = m_camera.getPosition();
     glUniform3fv(m_uniforms.cameraPos, 1, &camPos[0]);
+    glUniform1f(m_uniforms.time, m_seconds);
+    glUniform1i(m_uniforms.normalMapping, settings.normalMapping);
+    glActiveTexture(GL_TEXTURE0 + kWaterNormalUnit);
+    glBindTexture(GL_TEXTURE_2D, m_waterNormalMap);
 
     // Shadow Mapping + Soft Shadows uniforms
     bool useShadows = settings.shadowsEnabled && m_hasShadowLight;
@@ -232,6 +263,50 @@ void Realtime::renderScenePass() {
     // Extra credit 3: wireframe view, to make tessellation/LOD changes visible
     glPolygonMode(GL_FRONT_AND_BACK, settings.extraCredit3 ? GL_LINE : GL_FILL);
 
+    glActiveTexture(GL_TEXTURE0 + kNormalMapUnit);
+    glBindTexture(GL_TEXTURE_2D, m_detailNormalMap);
+
+    glActiveTexture(GL_TEXTURE0 + kGroundNormalUnit);
+    glBindTexture(GL_TEXTURE_2D, m_groundNormalMap);
+
+    // Timer for CPU
+    QElapsedTimer cpuTimer;
+    cpuTimer.start();
+    // Instanced rendering - 1 draw per shape and detail level
+    if (settings.instancing) renderObjectsInstanced();
+    else renderObjectsOneByOne();
+    m_renderMs += cpuTimer.nsecsElapsed() * 1e-6;
+    m_frameCount++;
+    // Print every second
+    if (m_fpsTimer.elapsed() >= 1000) {
+        double seconds = m_fpsTimer.elapsed() / 1000.0;
+        int frames = std::max(m_frameCount, 1);
+        std::cout << "FPS " << int(m_frameCount / seconds)
+                  << " | " << m_objects.size() << " objects, "
+                  << m_drawCalls / frames << " draw calls/frame, "
+                  << m_renderMs / frames << " ms CPU/frame"
+                  << (settings.instancing ? " [instanced]" : " [one by one]") << std::endl;
+        m_frameCount = 0;
+        m_drawCalls = 0;
+        m_renderMs = 0.0;
+        m_fpsTimer.restart();
+    }
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0 + kWaterNormalUnit);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0 + kNormalMapUnit);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    glUseProgram(0);
+}
+
+// One draw per object
+void Realtime::renderObjectsOneByOne() {
+    // Shader read matrices and materials from uniform
+    glUniform1i(m_uniforms.useInstancing, 0);
+    // Uniforms for each object
     for (const DrawObject &obj : m_objects) {
         glUniformMatrix4fv(m_uniforms.model, 1, GL_FALSE, &obj.modelMatrix[0][0]);
         glUniformMatrix3fv(m_uniforms.normal, 1, GL_FALSE, &obj.normalMatrix[0][0]);
@@ -240,12 +315,112 @@ void Realtime::renderScenePass() {
         glUniform3fv(m_uniforms.cSpecular, 1, &obj.material.cSpecular[0]);
         glUniform1f(m_uniforms.shininess, obj.material.shininess);
 
-        int lod = settings.extraCredit1 ? lodLevel(obj) : 0;
-        m_shapeBuffers[obj.shapeIndex][lod].draw();
-    }
+        bool normalMapped = settings.normalMapping && obj.shapeIndex == kGeodesicIndex;
+        glUniform1i(m_uniforms.sphereMapping, normalMapped);
+        glUniform1i(m_uniforms.isWater, obj.shapeIndex == kLagoonIndex);
 
-    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-    glUseProgram(0);
+        int lod = settings.extraCredit1 ? lodLevel(obj) : 0;
+        // One draw per object
+        m_shapeBuffers[obj.shapeIndex][lod].draw();
+        m_drawCalls++;
+    }
+}
+
+// Instanced rendering
+// Group objects by shape and detail level
+// One draw call for each group
+void Realtime::renderObjectsInstanced() {
+    // Shader reads matrices/materials from per instance attributes
+    glUniform1i(m_uniforms.useInstancing, 1);
+    // Rebuild instances when dirty - scene or settings changed
+    // or distance LOD
+    bool rebuild = m_instancesDirty || settings.extraCredit1 || settings.extraCredit1 != m_lastDistanceLod;
+    if (rebuild) {
+        // Clear groups
+        for (int i = 0; i < kNumShapeTypes; i++) {
+            for (int lod = 0; lod < kNumLodLevels; lod++) {
+                m_instanceData[i][lod].clear();
+            }
+        }
+        // Sort objects into groups
+        for (const DrawObject &obj : m_objects) {
+            int lod = settings.extraCredit1 ? lodLevel(obj) : 0;
+            std::vector<float> &data = m_instanceData[obj.shapeIndex][lod];
+            // 35 floats per object
+            // Model matrix
+            const float *model = &obj.modelMatrix[0][0];
+            data.insert(data.end(), model, model + 16);
+            // Normal Matrix
+            const float *normal = &obj.normalMatrix[0][0];
+            data.insert(data.end(), normal, normal + 9);
+            // Ambient, diffuse, specular, shininess
+            data.insert(data.end(), {
+                                        obj.material.cAmbient[0], obj.material.cAmbient[1], obj.material.cAmbient[2],
+                                        obj.material.cDiffuse[0], obj.material.cDiffuse[1], obj.material.cDiffuse[2],
+                                        obj.material.cSpecular[0], obj.material.cSpecular[1], obj.material.cSpecular[2],
+                                        obj.material.shininess,
+                                    });
+        }
+    }
+    // Draw each group
+    for (int i = 0; i < kNumShapeTypes; i++) {
+        for (int lod = 0; lod < kNumLodLevels; lod++) {
+            const std::vector<float> &data = m_instanceData[i][lod];
+            if (data.empty()) continue;
+            // Number of objects in group
+            GLsizei count = GLsizei(data.size() / ShapeBuffer::kFloatsPerInstance);
+            // Uniforms for group
+            glUniform1i(m_uniforms.sphereMapping, settings.normalMapping && i == kGeodesicIndex);
+            glUniform1i(m_uniforms.isWater, i == kLagoonIndex);
+            // If rebuilt, send data to GPU
+            if (rebuild) m_shapeBuffers[i][lod].uploadInstances(data);
+            // Draw call for group
+            m_shapeBuffers[i][lod].drawInstanced(count);
+            m_drawCalls++;
+        }
+    }
+    // If change
+    m_instancesDirty = false;
+    m_lastDistanceLod = settings.extraCredit1;
+}
+
+// Grows plants
+void Realtime::addLSystemTrees(const std::vector<TreePlacement> &scenePlants) {
+    if (scenePlants.empty()) return;
+    // List of parts for plant
+    std::vector<PlantPart> parts = Trees::generateGrove(scenePlants, kTreeIterations);
+    int branches = 0;
+    int leaves = 0;
+    // For each part
+    for (const PlantPart &part : parts) {
+        SceneMaterial material{};
+        // Color
+        material.cAmbient = glm::vec4(0.3f * part.color, 1.f);
+        material.cDiffuse = glm::vec4(part.color, 1.f);
+        material.cSpecular = glm::vec4(0.1f, 0.1f, 0.1f, 1.f);
+        material.shininess = 10.f;
+        int shape;
+        if (part.kind == PlantPart::Branch) {
+            // Branch - cylinder
+            shape = kPlantCylinderIndex;
+            branches++;
+        } else {
+            // Leaves - sphere
+            shape = kPlantSphereIndex;
+            leaves++;
+        }
+        // Normal matrix for leaves
+        glm::mat3 normalMatrix = glm::inverse(glm::transpose(glm::mat3(part.model)));
+        // Center, bounding radius
+        glm::vec3 center = glm::vec3(part.model[3]);
+        float maxScale = std::max({glm::length(glm::vec3(part.model[0])),
+                                   glm::length(glm::vec3(part.model[1])),
+                                   glm::length(glm::vec3(part.model[2]))});
+        m_objects.push_back({shape, part.model, normalMatrix, material, center, 0.866f * maxScale});
+    }
+    // How many objects made
+    std::cout << "L-system trees: " << scenePlants.size() << " plants, "
+              << branches << " branches, " << leaves << " leaves" << std::endl;
 }
 
 void Realtime::renderCompositePass() {
@@ -405,11 +580,28 @@ void Realtime::renderShadowPass(const glm::mat4 &lightSpace) {
 
     glUseProgram(m_shadowShader);
     glUniformMatrix4fv(glGetUniformLocation(m_shadowShader, "lightSpaceMatrix"), 1, GL_FALSE, &lightSpace[0][0]);
-    GLint modelLoc = glGetUniformLocation(m_shadowShader, "modelMatrix");
-    for (const DrawObject &obj : m_objects) {
-        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, &obj.modelMatrix[0][0]);
-        int lod = settings.extraCredit1 ? lodLevel(obj) : 0;   // match the scene pass's geometry
-        m_shapeBuffers[obj.shapeIndex][lod].draw();
+    GLint useInstLoc = glGetUniformLocation(m_shadowShader, "useInstancing");
+
+    // Reuse the instance buffers when they're current (built by the previous frame's
+    // scene pass); otherwise draw one by one so shadows are never stale.
+    bool instancedReady = settings.instancing && !m_instancesDirty && !settings.extraCredit1;
+    if (instancedReady) {
+        glUniform1i(useInstLoc, 1);
+        for (int i = 0; i < kNumShapeTypes; i++) {
+            for (int lod = 0; lod < kNumLodLevels; lod++) {
+                const std::vector<float> &data = m_instanceData[i][lod];
+                if (data.empty()) continue;
+                m_shapeBuffers[i][lod].drawInstanced(GLsizei(data.size() / ShapeBuffer::kFloatsPerInstance));
+            }
+        }
+    } else {
+        glUniform1i(useInstLoc, 0);
+        GLint modelLoc = glGetUniformLocation(m_shadowShader, "modelMatrix");
+        for (const DrawObject &obj : m_objects) {
+            glUniformMatrix4fv(modelLoc, 1, GL_FALSE, &obj.modelMatrix[0][0]);
+            int lod = settings.extraCredit1 ? lodLevel(obj) : 0;   // match the scene pass
+            m_shapeBuffers[obj.shapeIndex][lod].draw();
+        }
     }
     glUseProgram(0);
 }
@@ -438,6 +630,7 @@ void Realtime::settingsChanged() {
         m_camera.setClipPlanes(settings.nearPlane, settings.farPlane);
         makeCurrent();
         updateTessellation();
+        m_instancesDirty = true;
         doneCurrent();
     }
     update(); // asks for a PaintGL() call to occur
@@ -451,6 +644,8 @@ int Realtime::shapeIndex(PrimitiveType type) {
     case PrimitiveType::PRIMITIVE_CONE:     return 1;
     case PrimitiveType::PRIMITIVE_CYLINDER: return 2;
     case PrimitiveType::PRIMITIVE_SPHERE:   return 3;
+    case PrimitiveType::PRIMITIVE_GEODESIC: return kGeodesicIndex;
+    case PrimitiveType::PRIMITIVE_LAGOON:   return kLagoonIndex;
     default:                                return -1; // meshes are not supported
     }
 }
@@ -465,7 +660,24 @@ void Realtime::loadScene() {
 
     m_objects.clear();
     m_objects.reserve(m_renderData.shapes.size());
+    // L-System Plants
+    std::vector<TreePlacement> scenePlants;
+    // For each shape
     for (const RenderShapeData &shape : m_renderData.shapes) {
+        // If plant
+        if (shape.primitive.type == PrimitiveType::PRIMITIVE_PLANT) {
+            // Copy settings
+            TreePlacement plant;
+            plant.transform = shape.ctm;
+            // same seed - same plant
+            plant.seed = unsigned(shape.primitive.seed);
+            plant.fruit = shape.primitive.fruit;
+            plant.species = Trees::speciesFromName(shape.primitive.species);
+            plant.shape = shape.primitive.shape;
+            plant.iterations = shape.primitive.iterations;
+            scenePlants.push_back(plant);
+            continue;
+        }
         int index = shapeIndex(shape.primitive.type);
         if (index < 0) {
             std::cerr << "Skipping unsupported primitive (mesh)" << std::endl;
@@ -481,6 +693,11 @@ void Realtime::loadScene() {
         float radius = 0.866f * maxScale;
         m_objects.push_back({index, shape.ctm, normalMatrix, shape.primitive.material, center, radius});
     }
+
+    m_camera.setFromScene(m_renderData.cameraData);
+    setupCameraPath();
+    // Grow plants
+    if (settings.lsystemTrees) addLSystemTrees(scenePlants);
 
     // Shadow Mapping: scene bounds (to fit the light frustum) + which light casts shadows
     m_sceneCenter = glm::vec3(0.f);
@@ -502,9 +719,9 @@ void Realtime::loadScene() {
         }
     }
 
-    m_camera.setFromScene(m_renderData.cameraData);
     uploadSceneUniforms();
     updateTessellation(); // object count may have changed (count-based LOD)
+    m_instancesDirty = true;
     m_sceneLoaded = true;
 }
 
@@ -568,8 +785,14 @@ void Realtime::updateTessellation() {
     for (int i = 0; i < kNumShapeTypes; i++) {
         for (int lod = 0; lod < kNumLodLevels; lod++) {
             if (lod < levels) {
-                int p1 = std::max(1, base1 >> lod);
-                int p2 = std::max(1, base2 >> lod);
+                int s1 = base1, s2 = base2;
+                // Lower detail for plant parts
+                if (i == kPlantSphereIndex || i == kPlantCylinderIndex) {
+                    s1 = std::max(1, int(std::lround(base1 * kPlantDetail)));
+                    s2 = std::max(1, int(std::lround(base2 * kPlantDetail)));
+                }
+                int p1 = std::max (1, s1 >> lod);
+                int p2 = std::max (1, s2 >> lod);
                 m_shapeBuffers[i][lod].upload(m_shapes[i]->generate(p1, p2));
             } else {
                 m_shapeBuffers[i][lod].upload({});
@@ -601,10 +824,110 @@ int Realtime::lodLevel(const DrawObject &obj) const {
     return 2;                                      // far: quarter
 }
 
+// Build camera loop using keyframes from path file or default path
+void Realtime::setupCameraPath() {
+    // Center of path
+    m_pathCenter = glm::vec3(0.f);
+    m_pathRadius = 1.f;
+    for (const DrawObject &obj : m_objects) {
+        if (obj.shapeIndex == kGeodesicIndex) {
+            m_pathCenter = obj.center;
+            m_pathRadius = obj.radius / 0.866f * 0.5f; // bounding radius
+            break;
+        }
+    }
+    // Default keyframes
+    std::vector<glm::vec3> offsets = {
+        glm::vec3(0.00f, 1.40f, 5.00f), glm::vec3(1.91f, 1.74f, 4.62f),
+        glm::vec3(3.54f, 2.04f, 3.54f), glm::vec3(4.62f, 2.23f, 1.91f),
+        glm::vec3(5.00f, 2.30f, 0.00f), glm::vec3(4.62f, 2.23f, -1.91f),
+        glm::vec3(3.54f, 2.04f, -3.54f), glm::vec3(1.91f, 1.74f, -4.62f),
+        glm::vec3(0.00f, 1.40f, -5.00f), glm::vec3(-1.91f, 1.06f, -4.62f),
+        glm::vec3(-3.54f, 0.76f, -3.54f), glm::vec3(-4.62f, 0.57f, -1.91f),
+        glm::vec3(-5.00f, 0.50f, 0.00f), glm::vec3(-4.62f, 0.57f, 1.91f),
+        glm::vec3(-3.54f, 0.76f, 3.54f), glm::vec3(-1.91f, 1.06f, 4.62f)
+    };
+    std::vector<float> seconds(offsets.size(), -1.f);
+    // Speed
+    float speed = kCameraPathSpeed;
+    CameraPath::Mode mode = CameraPath::Mode::Quintic;
+    // Path file
+    std::string pathFile = settings.sceneFilePath;
+    size_t dot = pathFile.find_last_of('.');
+    if (dot != std::string::npos) pathFile = pathFile.substr(0, dot);
+    pathFile += "_path.txt";
+    if (CameraPath:: loadFile(pathFile, offsets, seconds, speed, mode)) {
+        std::cout << "Camera path: loaded " << offsets.size() << " keyframes from file" << std::endl;
+    } else {
+        std::cout << "Camera path: using default" << std::endl;
+    }
+    // Time for segments
+    // seconds or distance/speed
+    const size_t n = offsets.size();
+    std::vector<float> durations(n);
+    for (size_t i = 0; i < n; i++) {
+        const glm::vec3 &next = offsets[(i + 1) % n];
+        durations[i] = seconds[i] > 0.f ? seconds[i] : glm::length(next - offsets[i]) / speed;
+    }
+    // Keyframes and orientations
+    std::vector<glm::vec3> keyframes;
+    std::vector<glm::quat> orientations;
+    // Offsets
+    for (const glm::vec3 &offset : offsets) {
+        glm::vec3 key = m_pathCenter + m_pathRadius * offset;
+        // Avoid going below ground
+        key.y = std::max(key.y, kMinCameraHeight);
+        keyframes.push_back(key);
+        orientations.push_back(CameraPath::lookRotation(m_pathCenter - key));
+    }
+    // Make Bézier segments
+    m_cameraPath.stop();
+    m_cameraPath.setKeyframes(keyframes, orientations, durations, mode);
+    std::cout << "Camera path: " << (mode == CameraPath::Mode::Quintic ? "quintic (C2)" : "cubic (C1)")
+              << ", loop takes " << m_cameraPath.loopDuration() << " s" << std::endl;
+}
+
 // ================== Camera Movement!
 
 void Realtime::keyPressEvent(QKeyEvent *event) {
     m_keyMap[Qt::Key(event->key())] = true;
+
+    // Play switch
+    if (event->key() == Qt::Key_P && !event->isAutoRepeat() && m_sceneLoaded) {
+        if (m_cameraPath.isPlaying()) m_cameraPath.stop();
+        else m_cameraPath.start();
+    }
+
+    // Rebuild path
+    if (event->key() == Qt::Key_R && !event->isAutoRepeat() && m_sceneLoaded) {
+        setupCameraPath();
+        m_cameraPath.start();
+    }
+
+    // Print camera position
+    if (event->key() == Qt::Key_K && !event->isAutoRepeat() && m_sceneLoaded) {
+        glm::vec3 offset = (m_camera.getPosition() - m_pathCenter) / m_pathRadius;
+        std::cout << offset.x << " " << offset.y << " " << offset.z << std::endl;
+    }
+
+    // Instanced rendering switch
+    if (event->key() == Qt::Key_I  && !event->isAutoRepeat()) {
+        settings.instancing = !settings.instancing;
+        std::cout << "Instancing " << (settings.instancing ? "ON" : "OFF") << std::endl;
+    }
+
+    // Normal mapping switch
+    if (event->key() == Qt::Key_N && !event->isAutoRepeat()) {
+        settings.normalMapping = !settings.normalMapping;
+        std::cout << "Normal mapping " << (settings.normalMapping ? "ON" : "OFF") << std::endl;
+    }
+
+    // L-system switch
+    if (event->key() == Qt::Key_G && !event->isAutoRepeat() && m_sceneLoaded) {
+        settings.lsystemTrees = !settings.lsystemTrees;
+        std::cout << "L-system trees " << (settings.lsystemTrees ? "ON" : "OFF") << std::endl;
+        sceneChanged();
+    }
 }
 
 void Realtime::keyReleaseEvent(QKeyEvent *event) {
@@ -625,7 +948,8 @@ void Realtime::mouseReleaseEvent(QMouseEvent *event) {
 }
 
 void Realtime::mouseMoveEvent(QMouseEvent *event) {
-    if (m_mouseDown) {
+    // Disable mouse movement while camera path is playing
+    if (m_mouseDown && !m_cameraPath.isPlaying()) {
         int posX = event->position().x();
         int posY = event->position().y();
         int deltaX = posX - m_prev_mouse_pos.x;
@@ -645,6 +969,18 @@ void Realtime::timerEvent(QTimerEvent *event) {
     int elapsedms   = m_elapsedTimer.elapsed();
     float deltaTime = elapsedms * 0.001f;
     m_elapsedTimer.restart();
+    m_seconds += deltaTime;
+    // Camera path
+    if (m_cameraPath.isPlaying()) {
+        // Update time
+        m_cameraPath.update(deltaTime);
+        // Position, orientation
+        glm::vec3 pos = m_cameraPath.position();
+        glm::vec3 look = m_cameraPath.orientation() * glm::vec3(0.f, 0.f, -1.f);
+        m_camera.setPose(pos, look);
+        update();
+        return;
+    }
 
     // Use deltaTime and m_keyMap here to move around
     const float speed = 5.f; // world-space units per second

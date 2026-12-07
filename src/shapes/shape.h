@@ -4,9 +4,19 @@
 #include <vector>
 
 // Base class for all tessellated primitives. Produces an interleaved
-// vertex array: [px, py, pz, nx, ny, nz] per vertex, CCW front faces.
+// vertex array per vertex, CCW front faces.
 class Shape {
 public:
+    static constexpr int kFloatsPerVertex = 12;
+
+    // 12 floats
+    struct Vertex {
+        glm::vec3 pos;
+        glm::vec3 normal;
+        glm::vec2 uv;
+        glm::vec4 tangent;
+    };
+
     virtual ~Shape() = default;
 
     // Rebuilds the vertex data for the given tessellation parameters.
@@ -23,6 +33,8 @@ protected:
     void insertVertex(const glm::vec3 &pos, const glm::vec3 &normal);
     void insertTriangle(const glm::vec3 &p0, const glm::vec3 &p1, const glm::vec3 &p2,
                         const glm::vec3 &n0, const glm::vec3 &n1, const glm::vec3 &n2);
+    void insertVertex(const Vertex &v);
+    void insertTriangle(const Vertex &a, const Vertex &b, const Vertex &c);
 
     std::vector<float> m_vertexData;
 };
