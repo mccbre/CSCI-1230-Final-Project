@@ -1,0 +1,133 @@
+{
+  "name": "fireworks_multi",
+  "globalData": {
+    "ambientCoeff": 0.5,
+    "diffuseCoeff": 0.7,
+    "specularCoeff": 0.4,
+    "transparentCoeff": 0
+  },
+  "cameraData": {
+    "position": [
+      0,
+      2,
+      12
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "focus": [
+      0,
+      2.5,
+      0
+    ],
+    "heightAngle": 45.0
+  },
+  "groups": [
+    {
+      "lights": [
+        {
+          "type": "directional",
+          "color": [
+            0.25,
+            0.25,
+            0.35
+          ],
+          "direction": [
+            -1,
+            -1,
+            -1
+          ]
+        }
+      ]
+    },
+    {
+      "translate": [
+        0,
+        -1,
+        -6
+      ],
+      "scale": [
+        24,
+        0.2,
+        24
+      ],
+      "primitives": [
+        {
+          "type": "cube",
+          "diffuse": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "ambient": [
+            0.1,
+            0.1,
+            0.1
+          ]
+        }
+      ]
+    },
+    {
+      "translate": [
+        -4,
+        -0.9,
+        0
+      ],
+      "fireworks": [
+        {
+          "interval": 1.2,
+          "count": 300,
+          "speed": 4.0,
+          "life": 1.6,
+          "color": [
+            1,
+            0.25,
+            0.2
+          ]
+        }
+      ]
+    },
+    {
+      "translate": [
+        0,
+        -0.9,
+        -3
+      ],
+      "fireworks": [
+        {
+          "interval": 2.0,
+          "count": 500,
+          "speed": 6.0,
+          "life": 2.0,
+          "color": [
+            0.3,
+            0.5,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "translate": [
+        4,
+        -0.9,
+        0
+      ],
+      "fireworks": [
+        {
+          "interval": 1.6,
+          "count": 300,
+          "speed": 4.0,
+          "life": 1.6,
+          "color": [
+            1,
+            0.8,
+            0.2
+          ]
+        }
+      ]
+    }
+  ]
+}

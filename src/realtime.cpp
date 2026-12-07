@@ -9,6 +9,7 @@
 #include "settings.h"
 #include "shapes/primitives.h"
 #include "utils/shaderloader.h"
+#include <QImage>   // BRYCE SCROLLS!!!!!
 #include <limits>
 #include "utils/transforms.h"
 
@@ -91,6 +92,15 @@ void Realtime::finish() {
     destroyShadowFBO();
     glDeleteProgram(m_shadowShader);
 
+    // SCROLLING BRYCE
+    for (auto &[name, texture] : m_textures) {
+        if (texture) glDeleteTextures(1, &texture);
+    }
+    m_textures.clear();
+    // BRYCE
+
+    m_particles.cleanup();   // BRYCE PARTICLES
+
     this->doneCurrent();
 }
 
@@ -150,6 +160,14 @@ void Realtime::initializeGL() {
     glUseProgram(m_postShader);
     glUniform1i(glGetUniformLocation(m_postShader, "shadowTex"), 2);
     glUseProgram(0);
+
+    // BRYCE SCROLL
+    glUseProgram(m_shader);
+    glUniform1i(glGetUniformLocation(m_shader, "colorTexture"), kColorTextureUnit);
+    glUseProgram(0);
+    // END SCROLL
+
+    m_particles.initialize(kMaxParticles);   // BRYCE STUFF
 
     m_camera.setAspectRatio(float(size().width()) / float(size().height()));
     m_camera.setClipPlanes(settings.nearPlane, settings.farPlane);
@@ -229,6 +247,12 @@ void Realtime::renderScenePass() {
     glBindTexture(GL_TEXTURE_2D, useShadows ? m_shadowFBO.depthTex : 0);
     glActiveTexture(GL_TEXTURE0);
 
+    // BRYCE SCROLL
+    glUniform1f(glGetUniformLocation(m_shader, "time"), m_seconds);
+    // END SCROLL
+
+    uploadFireworkLights();   // INHALE THE BRYCE PARTICLESSSSSS!!!
+
     // Extra credit 3: wireframe view, to make tessellation/LOD changes visible
     glPolygonMode(GL_FRONT_AND_BACK, settings.extraCredit3 ? GL_LINE : GL_FILL);
 
@@ -239,12 +263,19 @@ void Realtime::renderScenePass() {
         glUniform3fv(m_uniforms.cDiffuse,  1, &obj.material.cDiffuse[0]);
         glUniform3fv(m_uniforms.cSpecular, 1, &obj.material.cSpecular[0]);
         glUniform1f(m_uniforms.shininess, obj.material.shininess);
-
+        setTextureUniforms(obj.material);   // BRYCE SCROLL
         int lod = settings.extraCredit1 ? lodLevel(obj) : 0;
         m_shapeBuffers[obj.shapeIndex][lod].draw();
     }
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+
+    // BRYCE TEXTURES
+    glActiveTexture(GL_TEXTURE0 + kColorTextureUnit);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+    // END OF ME!!!
+
     glUseProgram(0);
 }
 
@@ -264,10 +295,25 @@ void Realtime::renderCompositePass() {
                 settings.showShadowMap && m_hasShadowLight);
     glUniform1f(glGetUniformLocation(m_postShader, "nearPlane"), settings.nearPlane);
     glUniform1f(glGetUniformLocation(m_postShader, "farPlane"),  settings.farPlane);
+    setFogUniforms();   // FOGGY BRYCE
 
     glBindVertexArray(m_quadVAO);
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);
+
+    // Bryce Particles
+    // drawn after fog so sparks against the sky stay visible; the scene's depth texture hides them behind objects
+    bool debugView = settings.showDepth || (settings.showShadowMap && m_hasShadowLight);
+    if (settings.particlesEnabled && !debugView) {
+        ParticleSystem::ParticleFog fog;
+        fog.enabled = settings.fogEnabled;
+        fog.mode = settings.fogMode;
+        fog.start = settings.fogStart;
+        fog.end = settings.fogEnd;
+        fog.density = settings.fogDensity;
+        m_particles.draw(m_camera, m_sceneFBO.depthTex, fog);
+    }
+    // INHALE THEM!!!!
 
     for (GLenum unit : {GL_TEXTURE2, GL_TEXTURE1, GL_TEXTURE0}) {
         glActiveTexture(unit);
@@ -503,6 +549,13 @@ void Realtime::loadScene() {
     }
 
     m_camera.setFromScene(m_renderData.cameraData);
+
+    // Hello there BRYCE PARTICLES
+    m_particles.clear();
+    for (const RenderFireworkData &fw : m_renderData.fireworks) {
+        m_particles.addLauncher(fw.position, fw.data);
+    }
+    // DIE!!!!!!!
     uploadSceneUniforms();
     updateTessellation(); // object count may have changed (count-based LOD)
     m_sceneLoaded = true;
@@ -605,6 +658,16 @@ int Realtime::lodLevel(const DrawObject &obj) const {
 
 void Realtime::keyPressEvent(QKeyEvent *event) {
     m_keyMap[Qt::Key(event->key())] = true;
+
+    // ---------- Particle Systems (Bryce) ----------
+    // F: firework, B: big firework with trails (McCormick uses P R K I N G)
+    if (event->key() == Qt::Key_F && !event->isAutoRepeat()) {
+        m_particles.launchFirework(glm::vec3(0.f));
+    }
+    if (event->key() == Qt::Key_B && !event->isAutoRepeat()) {
+        m_particles.launchBigFirework(glm::vec3(0.f));
+    }
+    // ---------- end Particle Systems ----------
 }
 
 void Realtime::keyReleaseEvent(QKeyEvent *event) {
@@ -645,6 +708,8 @@ void Realtime::timerEvent(QTimerEvent *event) {
     int elapsedms   = m_elapsedTimer.elapsed();
     float deltaTime = elapsedms * 0.001f;
     m_elapsedTimer.restart();
+    m_seconds += deltaTime;   // Scrolling Textures (Bryce)
+    if (settings.particlesEnabled) m_particles.update(deltaTime);   // Particle Systems (Bryce)
 
     // Use deltaTime and m_keyMap here to move around
     const float speed = 5.f; // world-space units per second
@@ -732,3 +797,89 @@ void Realtime::saveViewportImage(std::string filePath) {
     glDeleteRenderbuffers(1, &rbo);
     glDeleteFramebuffers(1, &fbo);
 }
+
+// Bryce Texture
+
+// Bind this object's texture (loading it the first time), or turn texturing off.
+// Runs for every object because uniforms keep their last value.
+void Realtime::setTextureUniforms(const SceneMaterial &material) {
+    GLuint texture = material.textureMap.isUsed ? loadTexture(material.textureMap.filename) : 0;
+    glUniform1i(glGetUniformLocation(m_shader, "useTexture"), texture != 0);
+    if (texture == 0) return;
+
+    glActiveTexture(GL_TEXTURE0 + kColorTextureUnit);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glActiveTexture(GL_TEXTURE0);
+    glUniform2f(glGetUniformLocation(m_shader, "textureScale"), material.textureMap.repeatU, material.textureMap.repeatV);
+    glUniform2f(glGetUniformLocation(m_shader, "scrollSpeed"), material.textureMap.scrollU, material.textureMap.scrollV);
+    glUniform1f(glGetUniformLocation(m_shader, "textureBlend"), material.blend);
+}
+
+GLuint Realtime::loadTexture(const std::string &filename) {
+    auto it = m_textures.find(filename);
+    if (it != m_textures.end()) return it->second;
+
+    QImage image(QString::fromStdString(filename));
+    if (image.isNull()) {
+        std::cerr << "Scrolling Textures: could not load " << filename << std::endl;
+        m_textures[filename] = 0;
+        return 0;
+    }
+    // OpenGL expects the first row at the bottom
+    image = image.convertToFormat(QImage::Format_RGBA8888).mirrored();
+
+    GLuint texture;
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image.width(), image.height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, image.bits());
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    // repeat so scrolled coordinates wrap around
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    m_textures[filename] = texture;
+    return texture;
+}
+
+
+// CANT SEE ITS TOO FIGGY BRYCE
+
+void Realtime::setFogUniforms() {
+    glUniform1i(glGetUniformLocation(m_postShader, "fogEnabled"), settings.fogEnabled);
+    glUniform3fv(glGetUniformLocation(m_postShader, "fogColor"), 1, settings.fogColor);
+    glUniform1i(glGetUniformLocation(m_postShader, "fogMode"), settings.fogMode);
+    glUniform1f(glGetUniformLocation(m_postShader, "fogStart"), settings.fogStart);
+    glUniform1f(glGetUniformLocation(m_postShader, "fogEnd"), settings.fogEnd);
+    glUniform1f(glGetUniformLocation(m_postShader, "fogDensity"), settings.fogDensity);
+}
+
+//PARTICLES FROM BRYCE
+// Scene lights are uploaded once in uploadSceneUniforms; this adds the firework
+// lights after them every frame (scene lights keep their indices, so
+// shadowLightIndex still points at the right light).
+void Realtime::uploadFireworkLights() {
+    int count = std::min(int(m_renderData.lights.size()), kMaxLights);
+    if (settings.particlesEnabled) {
+        for (const SceneLightData &light : m_particles.getLights()) {
+            if (count >= kMaxLights) break;
+            auto loc = [&](const char *field) {
+                std::string name = "lights[" + std::to_string(count) + "]." + field;
+                return glGetUniformLocation(m_shader, name.c_str());
+            };
+            glUniform1i(loc("type"), int(light.type));
+            glUniform3fv(loc("color"), 1, &light.color[0]);
+            glUniform3fv(loc("position"), 1, &light.pos[0]);
+            glUniform3fv(loc("direction"), 1, &light.dir[0]);
+            glUniform3fv(loc("attenuation"), 1, &light.function[0]);
+            glUniform1f(loc("angle"), light.angle);
+            glUniform1f(loc("penumbra"), light.penumbra);
+            count++;
+        }
+    }
+    glUniform1i(glGetUniformLocation(m_shader, "numLights"), count);
+}
+
+//  END OF BRYCE

@@ -95,11 +95,18 @@ struct SceneFileMap {
     float repeatU;
     float repeatV;
 
+    // ---------- Scrolling Textures (Bryce) ----------
+    float scrollU = 0.f;   // texture lengths per second
+    float scrollV = 0.f;
+    // ---------- end Scrolling Textures ----------
+
     void clear()
     {
         isUsed = false;
         repeatU = 0.0f;
         repeatV = 0.0f;
+        scrollU = 0.0f;   // Scrolling Textures (Bryce)
+        scrollV = 0.0f;   // Scrolling Textures (Bryce)
         filename = std::string();
     }
 };
@@ -161,9 +168,23 @@ struct SceneTransformation {
 };
 
 // Struct which represents a node in the scene graph/tree, to be parsed by the student's `SceneParser`.
+// ---------- Particle Systems (Bryce) ----------
+// A firework launcher ("fireworks" inside a group)
+struct SceneFireworkData {
+    float interval = 1.5f; // seconds between launches
+    int count = 300;
+    float speed = 4.f;
+    float life = 1.6f;
+    bool randomColor = true;
+    glm::vec4 color = glm::vec4(1.f);
+    bool trails = false; // burst into pieces that leave trails for big fiyah
+};
+// ---------- end Particle Systems ----------
+
 struct SceneNode {
     std::vector<SceneTransformation*> transformations; // Note the order of transformations described in lab 5
     std::vector<ScenePrimitive*> primitives;
     std::vector<SceneLight*> lights;
+    std::vector<SceneFireworkData*> fireworks;   // Particle Systems (Bryce)
     std::vector<SceneNode*> children;
 };

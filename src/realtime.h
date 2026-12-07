@@ -14,12 +14,15 @@
 #include <QTimer>
 
 #include <array>
+#include <map>        // Bryce SCROLL
+#include <string>     // Bryce SCROLL
 #include <memory>
 #include <vector>
 #include "camera/camera.h"
 #include "gl/shapebuffer.h"
 #include "shapes/shape.h"
 #include "utils/sceneparser.h"
+#include "particles/particlesystem.h"   // Bryce PARTICLE
 
 class Realtime : public QOpenGLWidget
 {
@@ -134,4 +137,22 @@ private:
     Camera m_camera;
     RenderData m_renderData;
     std::vector<DrawObject> m_objects;
+
+    //Bryce SCROLL -------------------------------------------------
+    float m_seconds = 0.f;                       // seconds since start (same name as McCormick's)
+    std::map<std::string, GLuint> m_textures;    // loaded once per file; 0 = failed to load
+    GLuint loadTexture(const std::string &filename);
+    void setTextureUniforms(const SceneMaterial &material);
+    static constexpr int kColorTextureUnit = 5;  // shadows use 2, McCormick's normal maps 2-4
+
+
+    // Bryce PARTICLE
+    ParticleSystem m_particles;
+    static constexpr int kMaxParticles = 10000;
+    void uploadFireworkLights();   // adds firework lights after the scene's lights, every frame
+
+
+    // Bryce FOG
+    void setFogUniforms();
+    // end BRYCE ---------------------------
 };

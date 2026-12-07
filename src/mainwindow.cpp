@@ -237,6 +237,40 @@ void MainWindow::initialize() {
     vLayout->addWidget(lightSizeBox);
     vLayout->addWidget(frameTimeBox);
 
+    // BRYCE FOG????
+    fogBox = new QCheckBox("Fog");
+    fogModeBox = new QComboBox();
+    fogModeBox->addItems({"Linear", "Exponential", "Exponential squared"});
+    fogStartBox = new QDoubleSpinBox();
+    fogStartBox->setRange(0.0, 100.0);
+    fogStartBox->setSingleStep(0.5);
+    fogStartBox->setValue(settings.fogStart);
+    fogEndBox = new QDoubleSpinBox();
+    fogEndBox->setRange(0.0, 100.0);
+    fogEndBox->setSingleStep(0.5);
+    fogEndBox->setValue(settings.fogEnd);
+    fogDensityBox = new QDoubleSpinBox();
+    fogDensityBox->setDecimals(3);
+    fogDensityBox->setRange(0.0, 5.0);
+    fogDensityBox->setSingleStep(0.05);
+    fogDensityBox->setValue(settings.fogDensity);
+
+    vLayout->addWidget(fogBox);
+    vLayout->addWidget(new QLabel("Fog type:"));
+    vLayout->addWidget(fogModeBox);
+    vLayout->addWidget(new QLabel("Fog start / end (linear):"));
+    vLayout->addWidget(fogStartBox);
+    vLayout->addWidget(fogEndBox);
+    vLayout->addWidget(new QLabel("Fog density (exponential):"));
+    vLayout->addWidget(fogDensityBox);
+
+
+    // PARTICLES BS
+    particlesBox = new QCheckBox("Particles / fireworks (F, B to launch)");
+    particlesBox->setChecked(settings.particlesEnabled);
+    vLayout->addWidget(particlesBox);
+    // NO MORE BRYCCE
+
     connectUIElements();
 
     // Set default values of 5 for tesselation parameters
@@ -445,6 +479,18 @@ void MainWindow::connectFinalProject() {
     connect(pcfRadiusBox, &QSpinBox::valueChanged, this, [=](int r) { settings.pcfRadius = r; changed(); });
     connect(lightSizeBox, &QDoubleSpinBox::valueChanged, this, [=](double v) { settings.lightSize = float(v); changed(); });
     connect(frameTimeBox, &QCheckBox::clicked, this, [=](bool on) { settings.printFrameTime = on; changed(); });
+
+    //SPOOKY FOG BRYCE
+    connect(fogBox, &QCheckBox::clicked, this, [=](bool on) { settings.fogEnabled = on; changed(); });
+    connect(fogModeBox, &QComboBox::currentIndexChanged, this, [=](int i) { settings.fogMode = i; changed(); });
+    connect(fogStartBox, &QDoubleSpinBox::valueChanged, this, [=](double v) { settings.fogStart = float(v); changed(); });
+    connect(fogEndBox, &QDoubleSpinBox::valueChanged, this, [=](double v) { settings.fogEnd = float(v); changed(); });
+    connect(fogDensityBox, &QDoubleSpinBox::valueChanged, this, [=](double v) { settings.fogDensity = float(v); changed(); });
+
+
+    // PARTICLES BRYCE
+    connect(particlesBox, &QCheckBox::clicked, this, [=](bool on) { settings.particlesEnabled = on; changed(); });
+    //END PARTICLES
 }
 
 void MainWindow::onDepthView() {

@@ -59,6 +59,17 @@ private:
     QDoubleSpinBox *lightSizeBox;
     QCheckBox *frameTimeBox;
 
+    // Bryce FOG
+    QCheckBox *fogBox;
+    QComboBox *fogModeBox;
+    QDoubleSpinBox *fogStartBox;
+    QDoubleSpinBox *fogEndBox;
+    QDoubleSpinBox *fogDensityBox;
+
+    // Bryce Particles
+    QCheckBox *particlesBox;
+    // end of Bryce
+
     // Extra Credit:
     QCheckBox *ec1;
     QCheckBox *ec2;

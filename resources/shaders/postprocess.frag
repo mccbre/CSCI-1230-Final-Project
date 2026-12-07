@@ -9,11 +9,40 @@ uniform sampler2D shadowTex;   // unit 2: light's depth map
 uniform bool showShadowMap;
 out vec4 fragColor;
 
+// Bryce FOG
+// Uses the depth buffer: depth -> distance -> how much fog
+uniform bool fogEnabled;
+uniform vec3 fogColor;
+uniform int fogMode;        // 0 linear, 1 exponential, 2 exponential squared
+uniform float fogStart;     // linear: fog begins here
+uniform float fogEnd;       // linear: fully fogged here
+uniform float fogDensity;   // exponential modes
+// end of addition
+
 float linearizeDepth(float d) {
     float zNdc = d * 2.0 - 1.0;
     return (2.0 * nearPlane * farPlane) /
            (farPlane + nearPlane - zNdc * (farPlane - nearPlane));
 }
+
+
+// Bryce FOG
+// how much of the scene color is left at distance d (1 = no fog, 0 = all fog)
+float fogFactor(float d) {
+    float f;
+    if (fogMode == 0) {
+        f = (fogEnd - d) / (fogEnd - fogStart);
+    } else if (fogMode == 1) {
+        f = exp(-fogDensity * d);
+    } else {
+        float x = fogDensity * d;
+        f = exp(-x * x);
+    }
+    return clamp(f, 0.0, 1.0);
+}
+// end of new stuff
+
+
 
 void main() {
     if (showShadowMap) {
@@ -27,4 +56,13 @@ void main() {
         return;
     }
     fragColor = texture(colorTex, uv);
+
+    // Bryce FOG
+    if (fogEnabled) {
+        float depth = texture(depthTex, uv).r;
+        // empty background (depth 1) is all fog, so the sky matches the fog color
+        float f = depth >= 1.0 ? 0.0 : fogFactor(linearizeDepth(depth));
+        fragColor.rgb = f * fragColor.rgb + (1.0 - f) * fogColor;
+    }
+    // end of addition
 }

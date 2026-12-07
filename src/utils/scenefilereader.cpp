@@ -43,6 +43,14 @@ ScenefileReader::~ScenefileReader() {
         {
             delete (m_nodes[node])->primitives[i];
         }
+        //PARTICLE STUFF BRYCE
+        for (size_t i = 0; i < (m_nodes[node])->fireworks.size(); i++)
+        {
+            delete (m_nodes[node])->fireworks[i];
+        }
+        (m_nodes[node])->fireworks.clear();
+        //END BRYCE _---------------
+
         (m_nodes[node])->transformations.clear();
         (m_nodes[node])->primitives.clear();
         (m_nodes[node])->children.clear();
@@ -543,7 +551,8 @@ bool ScenefileReader::parseTemplateGroups(const QJsonValue &templateGroups) {
 
 bool ScenefileReader::parseTemplateGroupData(const QJsonObject &templateGroup) {
     QStringList requiredFields = {"name"};
-    QStringList optionalFields = {"translate", "rotate", "scale", "matrix", "lights", "primitives", "groups"};
+    QStringList optionalFields = {"translate", "rotate", "scale", "matrix", "lights", "primitives", "groups",
+                                  "fireworks"};   //BRYCE AGAIN!!!!!
     QStringList allFields = requiredFields + optionalFields;
     for (auto &field : templateGroup.keys()) {
         if (!allFields.contains(field)) {
@@ -578,7 +587,8 @@ bool ScenefileReader::parseTemplateGroupData(const QJsonObject &templateGroup) {
  * NAME OF NODE CANNOT REFERENCE TEMPLATE NODE
  */
 bool ScenefileReader::parseGroupData(const QJsonObject &object, SceneNode *node) {
-    QStringList optionalFields = {"name", "translate", "rotate", "scale", "matrix", "lights", "primitives", "groups"};
+    QStringList optionalFields = {"name", "translate", "rotate", "scale", "matrix", "lights", "primitives", "groups",
+                                  "fireworks"};   // BRYCE AGAIN!!!
     QStringList allFields = optionalFields;
     for (auto &field : object.keys()) {
         if (!allFields.contains(field)) {
@@ -732,6 +742,24 @@ bool ScenefileReader::parseGroupData(const QJsonObject &object, SceneNode *node)
         }
     }
 
+    //BRYCE FIREWORKS
+    if (object.contains("fireworks")) {
+        if (!object["fireworks"].isArray()) {
+            std::cout << "group fireworks must be of type array" << std::endl;
+            return false;
+        }
+        for (auto firework : object["fireworks"].toArray()) {
+            if (!firework.isObject()) {
+                std::cout << "firework must be of type object" << std::endl;
+                return false;
+            }
+            if (!parseFireworkData(firework.toObject(), node)) {
+                return false;
+            }
+        }
+    }
+    // END -_________--
+
     // parse primitives if any
     if (object.contains("primitives")) {
         if (!object["primitives"].isArray()) {
@@ -808,7 +836,8 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
     QStringList requiredFields = {"type"};
     QStringList optionalFields = {
         "meshFile", "ambient", "diffuse", "specular", "reflective", "transparent", "shininess", "ior",
-        "blend", "textureFile", "textureU", "textureV", "bumpMapFile", "bumpMapU", "bumpMapV"};
+        "blend", "textureFile", "textureU", "textureV", "bumpMapFile", "bumpMapU", "bumpMapV",
+        "textureScroll"};   // SCROLL BRYCE
 
     QStringList allFields = requiredFields + optionalFields;
     for (auto field : prim.keys()) {
@@ -1011,6 +1040,19 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
         mat.textureMap.repeatU = prim.contains("textureU") && prim["textureU"].isDouble() ? prim["textureU"].toDouble() : 1;
         mat.textureMap.repeatV = prim.contains("textureV") && prim["textureV"].isDouble() ? prim["textureV"].toDouble() : 1;
         mat.textureMap.isUsed = true;
+
+        // BRYCE SCROLL
+        // "textureScroll": [u speed, v speed]
+        if (prim.contains("textureScroll")) {
+            QJsonArray scroll = prim["textureScroll"].toArray();
+            if (scroll.size() != 2) {
+                std::cout << "primitive textureScroll must have 2 elements" << std::endl;
+                return false;
+            }
+            mat.textureMap.scrollU = scroll[0].toDouble();
+            mat.textureMap.scrollV = scroll[1].toDouble();
+        }
+        // ---------- end Scrolling Textures ----------
     }
 
     if (prim.contains("bumpMapFile")) {
@@ -1028,3 +1070,46 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
 
     return true;
 }
+
+//BRYCE PARTICLES
+/**
+ * Parse one firework launcher and add it to the node.
+ */
+bool ScenefileReader::parseFireworkData(const QJsonObject &fireworkData, SceneNode *node) {
+    QStringList allFields = {"interval", "count", "speed", "life", "color", "trails"};
+    for (auto &field : fireworkData.keys()) {
+        if (!allFields.contains(field)) {
+            std::cout << "unknown field \"" << field.toStdString() << "\" on firework object" << std::endl;
+            return false;
+        }
+    }
+
+    SceneFireworkData *firework = new SceneFireworkData;
+    if (fireworkData.contains("interval")) firework->interval = fireworkData["interval"].toDouble();
+    if (fireworkData.contains("count")) firework->count = fireworkData["count"].toInt();
+    if (fireworkData.contains("speed")) firework->speed = fireworkData["speed"].toDouble();
+    if (fireworkData.contains("life")) firework->life = fireworkData["life"].toDouble();
+    if (fireworkData.contains("trails")) firework->trails = fireworkData["trails"].toBool();
+
+    // color is either [r, g, b] or "random"
+    if (fireworkData.contains("color") && fireworkData["color"].isArray()) {
+        QJsonArray c = fireworkData["color"].toArray();
+        if (c.size() != 3) {
+            std::cout << "firework color must have 3 elements" << std::endl;
+            delete firework;
+            return false;
+        }
+        firework->randomColor = false;
+        firework->color = glm::vec4(c[0].toDouble(), c[1].toDouble(), c[2].toDouble(), 1.0);
+    }
+
+    if (firework->interval <= 0.f) {
+        std::cout << "firework interval must be greater than 0" << std::endl;
+        delete firework;
+        return false;
+    }
+
+    node->fireworks.push_back(firework);
+    return true;
+}
+//BRYCE END______________--

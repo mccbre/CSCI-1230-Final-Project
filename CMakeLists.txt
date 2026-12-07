@@ -52,16 +52,23 @@ add_executable(${PROJECT_NAME}
     src/gl/shapebuffer.h
     src/gl/shapebuffer.cpp
 
+    # ---------- Particle Systems (Bryce) ----------
+    src/particles/particlesystem.h
+    src/particles/particlesystem.cpp
+
 )
 
 # GLM: this creates its library and allows you to `#include "glm/..."`
 add_subdirectory(glm)
 
 # GLEW: this creates its library and allows you to `#include "GL/glew.h"`
-add_library(StaticGLEW STATIC glew/src/glew.c
-    resources/shaders/postprocess.frag
-    src/shadow.vert
-    src/shadow.frag)
+add_library(StaticGLEW STATIC glew/src/glew.c)
+# Bryce: commented out so CMake can configure. Qt Creator added these shader files
+# to the GLEW library by mistake (src/shadow.* doesn't exist; the shaders are
+# already listed in qt6_add_resources below).
+#    resources/shaders/postprocess.frag
+#    src/shadow.vert
+#    src/shadow.frag)
 include_directories(${PROJECT_NAME} PRIVATE glew/include)
 
 # Specifies libraries to be linked (Qt components, glew, etc)
@@ -85,6 +92,9 @@ qt6_add_resources(${PROJECT_NAME} "Resources"
         resources/shaders/postprocess.frag
         resources/shaders/shadow.vert
         resources/shaders/shadow.frag
+        # ---------- Particle Systems (Bryce) ----------
+        resources/shaders/particle.vert
+        resources/shaders/particle.frag
 )
 
 # GLEW: this provides support for Windows (including 64-bit)

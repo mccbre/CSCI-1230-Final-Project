@@ -37,6 +37,27 @@ uniform float shininess;
 
 uniform vec3 cameraPosition;
 
+// BRYCE SCROLLS
+// Same idea as McCormick's water: texture coordinates come from the world
+// position and slide over time (no mesh UVs needed).
+uniform float time;              // seconds since start (same name McCormick uses)
+uniform bool useTexture;
+uniform sampler2D colorTexture;  // texture unit 5
+uniform vec2 textureScale;       // tiles per world unit (textureU, textureV)
+uniform vec2 scrollSpeed;        // texture lengths per second (textureScroll)
+uniform float textureBlend;      // 0 = material color, 1 = texture (blend)
+
+// project the world position onto the plane the surface faces, then scroll
+vec2 worldUV(vec3 N) {
+    vec3 a = abs(N);
+    vec2 p;
+    if (a.y >= a.x && a.y >= a.z) p = worldPosition.xz;   // floors / tops
+    else if (a.x >= a.z) p = worldPosition.zy;            // walls facing x
+    else p = worldPosition.xy;                            // walls facing z
+    return p * textureScale + time * scrollSpeed;
+}
+//end BRYCE
+
 float attenuation(Light light, float dist) {
     vec3 c = light.attenuation;
     return min(1.0, 1.0 / (c.x + c.y * dist + c.z * dist * dist));
@@ -110,6 +131,14 @@ void main() {
 
     vec3 color = ka * cAmbient;
 
+    // BRYCE SCROLL
+    vec3 diffuseColor = cDiffuse;
+    if (useTexture) {
+        vec3 texColor = texture(colorTexture, worldUV(N)).rgb;
+        diffuseColor = mix(cDiffuse, texColor, textureBlend);
+    }
+    // END SCROLL
+
     for (int i = 0; i < numLights; i++) {
         Light light = lights[i];
 
@@ -131,7 +160,7 @@ void main() {
         float NdotL = dot(N, L);
         if (NdotL <= 0.0 || intensity <= 0.0) continue;
 
-        vec3 diffuse = kd * cDiffuse * NdotL;
+        vec3 diffuse = kd * diffuseColor * NdotL;   // BRYCE SCROLL
 
         // Reflect L about N by hand
         vec3 R = 2.0 * NdotL * N - L;
