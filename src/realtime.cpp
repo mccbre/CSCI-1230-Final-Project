@@ -321,6 +321,7 @@ void Realtime::endPostProcessPass() {
     glUseProgram(0);
     glEnable(GL_DEPTH_TEST);
 }
+
 // RenderPass: Phong
 void Realtime::renderScenePass() {
     glUseProgram(m_shader);
@@ -533,6 +534,7 @@ GLuint Realtime::renderColorGradingPass(GLuint inputTexture){
     glActiveTexture(GL_TEXTURE0);
     return target.colorTex;
 }
+
 // RenderPass: Tone Mapping
 GLuint Realtime::renderDynamicRangePass(GLuint inputTexture, bool enableHDR){
     SceneFBO &target = getNextPostProcessFBO(inputTexture);
@@ -542,6 +544,7 @@ GLuint Realtime::renderDynamicRangePass(GLuint inputTexture, bool enableHDR){
     endPostProcessPass();
     return target.colorTex;
 }
+
 // RenderPass: Bloom Extract Brightness
 GLuint Realtime::renderBloomExtractPass(GLuint inputTexture){
     SceneFBO &target = m_bloomExtractFBO;
@@ -552,12 +555,14 @@ GLuint Realtime::renderBloomExtractPass(GLuint inputTexture){
     endPostProcessPass();
     return target.colorTex;
 }
+
 // RenderPass: Bloom Blur
 void Realtime::renderBloomBlurPass(GLuint inputTexture, SceneFBO &target, bool horizontal){
     beginPostProcessPass(m_bloomBlurShader, inputTexture, 0, target.fbo, target.width, target.height);
     glUniform1i(glGetUniformLocation(m_bloomBlurShader, "horizontal"), horizontal);
     endPostProcessPass();
 }
+
 // RenderPass: Bloom DownSample
 void Realtime::renderBloomDownsamplePass(GLuint inputTexture, SceneFBO &target)
 {
@@ -565,6 +570,7 @@ void Realtime::renderBloomDownsamplePass(GLuint inputTexture, SceneFBO &target)
     beginPostProcessPass(m_bloomBlurShader, inputTexture, 0, target.fbo, target.width, target.height);
     endPostProcessPass();
 }
+
 void Realtime::generateBloomTextures(GLuint inputTexture){
     GLuint sourceTexture = renderBloomExtractPass(inputTexture);
     for (int i = 0; i < BLOOM_LEVELS; ++i) { // store different bloom resolution to fbos
@@ -641,6 +647,7 @@ GLuint Realtime::createColorTexture(int width, int height) {
 
     return texture;
 }
+
 void Realtime::createFBO(SceneFBO &target, int width, int height, bool hasDepth) {
     destroyFBO(target);
 
@@ -678,6 +685,7 @@ void Realtime::destroyFBO(SceneFBO &target) {
 
     target = SceneFBO{};
 }
+
 void Realtime::createBloomFBOs(int width, int height)
 {
     destroyBloomFBOs();
@@ -690,6 +698,7 @@ void Realtime::createBloomFBOs(int width, int height)
         createFBO(m_bloomLevels[i].temp, width, height, false);
     }
 }
+
 void Realtime::destroyBloomFBOs()
 {
     destroyFBO(m_bloomExtractFBO);
@@ -698,13 +707,16 @@ void Realtime::destroyBloomFBOs()
         destroyFBO(m_bloomLevels[i].temp);
     }
 }
+
 Realtime::SceneFBO &Realtime::getNextPostProcessFBO(GLuint inputTexture) {
     if (inputTexture == m_postProcessFBOs[0].colorTex) {
         return m_postProcessFBOs[1];
     }
     return m_postProcessFBOs[0];
 }
+
 void Realtime::createFullscreenQuad() {
+
     // position (x, y), uv (u, v); CCW so culling keeps it
     const std::vector<GLfloat> quad = {
         -1.f,  1.f,  0.f, 1.f,
@@ -714,6 +726,7 @@ void Realtime::createFullscreenQuad() {
         1.f, -1.f,  1.f, 0.f,
         1.f,  1.f,  1.f, 1.f,
     };
+
     glGenVertexArrays(1, &m_quadVAO);
     glGenBuffers(1, &m_quadVBO);
     glBindVertexArray(m_quadVAO);
