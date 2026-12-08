@@ -8,7 +8,6 @@ uniform sampler2D shadowTex;  // unit 2: light's depth map (Shadow Mapping debug
 
 uniform bool showDepth;
 uniform bool showShadowMap;
-uniform bool enablePostProcess;
 uniform float nearPlane;
 uniform float farPlane;
 
@@ -37,8 +36,4 @@ void main() {
 
     fragColor = texture(colorTex, uv);
 
-    // Post-processing pipeline test effect (Ya-Chi)
-    if (enablePostProcess) {
-        fragColor.rgb = 1.0 - fragColor.rgb;
-    }
 }

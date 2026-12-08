@@ -91,12 +91,15 @@ void Realtime::finish() {
     for (auto &lods : m_shapeBuffers) {
         for (ShapeBuffer &buffer : lods) buffer.destroy();
     }
+    m_colorGrading.destroy();
+
     glDeleteProgram(m_shader);
 
     destroyFBO(m_sceneFBO);
     for (auto &fbo : m_postProcessFBOs) {
         destroyFBO(fbo);
     }
+    destroyBloomFBOs();
     glDeleteBuffers(1, &m_quadVBO);
     glDeleteVertexArrays(1, &m_quadVAO);
     glDeleteProgram(m_postShader);
@@ -106,6 +109,14 @@ void Realtime::finish() {
 
     destroyShadowFBO();
     glDeleteProgram(m_shadowShader);
+
+    glDeleteProgram(m_colorGradingShader);
+    glDeleteProgram(m_toneMappingShader);
+    glDeleteProgram(m_bloomExtractShader);
+    glDeleteProgram(m_bloomBlurShader);
+    glDeleteProgram(m_bloomDownsampleShader);
+    glDeleteProgram(m_bloomCombineShader);
+    m_colorGradingShader = 0;
 
     this->doneCurrent();
 }
@@ -135,6 +146,7 @@ void Realtime::initializeGL() {
     // Students: anything requiring OpenGL calls when the program starts should be done here
     glClearColor(0.08f, 0.10f, 0.20f, 1.f);
 
+    // Shader: Default
     m_shader = ShaderLoader::createShaderProgram(":/resources/shaders/default.vert",
                                                  ":/resources/shaders/default.frag");
     m_uniforms.model     = glGetUniformLocation(m_shader, "modelMatrix");
@@ -164,7 +176,7 @@ void Realtime::initializeGL() {
     for (auto &lods : m_shapeBuffers) {
         for (ShapeBuffer &buffer : lods) buffer.create();
     }
-
+    // Shader: Post Processing
     m_postShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
                                                      ":/resources/shaders/postprocess.frag");
     glUseProgram(m_postShader);
@@ -172,6 +184,13 @@ void Realtime::initializeGL() {
     glUniform1i(glGetUniformLocation(m_postShader, "depthTex"), 1);
     glUseProgram(0);
     createFullscreenQuad();
+    // Shader: Color Grading
+    m_colorGradingShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
+                                                             ":/resources/shaders/colorgrading.frag");
+    m_colorGrading.initialize();
+    // Shader: Tone Mapping
+    m_toneMappingShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
+                                                            ":/resources/shaders/tonemapping.frag");
 
     m_shadowShader = ShaderLoader::createShaderProgram(":/resources/shaders/shadow.vert",
                                                        ":/resources/shaders/shadow.frag");
@@ -180,6 +199,15 @@ void Realtime::initializeGL() {
     glUseProgram(m_postShader);
     glUniform1i(glGetUniformLocation(m_postShader, "shadowTex"), 2);
     glUseProgram(0);
+    // Shader: Bloom
+    m_bloomExtractShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
+                                                             ":/resources/shaders/bloomextract.frag");
+    m_bloomBlurShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
+                                                          ":/resources/shaders/bloomblur.frag");
+    m_bloomDownsampleShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
+                                                                ":/resources/shaders/bloomdownsample.frag");
+    m_bloomCombineShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
+                                                             ":/resources/shaders/bloomcombine.frag");
 
     m_camera.setAspectRatio(float(size().width()) / float(size().height()));
     m_camera.setClipPlanes(settings.nearPlane, settings.farPlane);
@@ -208,6 +236,10 @@ void Realtime::paintGL() {
             createFBO(fbo, width, height, false);
         }
     }
+    // Prepare Bloom Multi-Scale Texture FBO
+    if (width != m_bloomExtractFBO.width || height != m_bloomExtractFBO.height){
+        createBloomFBOs(width, height);
+    }
 
     if (settings.printFrameTime) m_frameTimer.start();
 
@@ -226,12 +258,21 @@ void Realtime::paintGL() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     if (m_sceneLoaded) renderScenePass();
 
-    // Pass 2: Post-processing (Ya-Chi): effects ping-pong between m_postProcessFBOs
+    // Pass 2: Post-processing
     GLuint currentColorTexture = m_sceneFBO.colorTex;
-    // TODO: Bloom
-    // TODO: Color Grading
+    if (settings.enablePostProcess) {
+        if (!settings.enableHDR && settings.enableBloom)
+            currentColorTexture = renderDynamicRangePass(currentColorTexture, false);
+        if (settings.enableBloom) {
+            generateBloomTextures(currentColorTexture);
+            currentColorTexture = renderBloomCombinePass(currentColorTexture);
+        }
+        currentColorTexture = renderDynamicRangePass(currentColorTexture, settings.enableHDR);
+        if (settings.enableColorGrading)
+            currentColorTexture = renderColorGradingPass(currentColorTexture);
+    }
 
-    // Pass 3: Final composite -> output (also draws the depth / shadow-map debug views)
+    // Pass 3: Final composite
     renderCompositePass(currentColorTexture, outputFBO, width, height, viewport[0], viewport[1]);
 
     if (settings.printFrameTime) {
@@ -244,7 +285,43 @@ void Realtime::paintGL() {
         }
     }
 }
+// PostProcess: Unified
+void Realtime::beginPostProcessPass(GLuint shader, GLuint colorTexture, GLuint depthTexture,
+                                    GLuint outputFBO, int width, int height, int x, int y) {
+    // output target
+    glBindFramebuffer(GL_FRAMEBUFFER, outputFBO);
+    glViewport(x, y, width, height);
 
+    // rendering
+    glDisable(GL_DEPTH_TEST);
+    glUseProgram(shader);
+
+    // color texture
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, colorTexture);
+    glUniform1i(glGetUniformLocation(shader, "colorTex"), 0);
+
+    // depth texture
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, depthTexture);
+    glUniform1i(glGetUniformLocation(shader, "depthTex"), 1);
+}
+void Realtime::endPostProcessPass() {
+    // Render fullscreen quad
+    glBindVertexArray(m_quadVAO);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+
+    // Cleanup (units 2 = shadow map / bloom level, 1 = depth, 0 = color)
+    for (GLenum unit : {GL_TEXTURE2, GL_TEXTURE1, GL_TEXTURE0}) {
+        glActiveTexture(unit);
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
+
+    glUseProgram(0);
+    glEnable(GL_DEPTH_TEST);
+}
+// RenderPass: Phong
 void Realtime::renderScenePass() {
     glUseProgram(m_shader);
 
@@ -432,28 +509,102 @@ void Realtime::addLSystemTrees(const std::vector<TreePlacement> &scenePlants) {
     std::cout << "L-system trees: " << scenePlants.size() << " plants, "
               << branches << " branches, " << leaves << " leaves" << std::endl;
 }
+// RenderPass: Color Grading
+GLuint Realtime::renderColorGradingPass(GLuint inputTexture){
+    SceneFBO &target = getNextPostProcessFBO(inputTexture);
+    beginPostProcessPass(m_colorGradingShader, inputTexture, 0, target.fbo, target.width, target.height);
 
-void Realtime::beginPostProcessPass(GLuint shader, GLuint colorTexture, GLuint depthTexture,
-                                    GLuint outputFBO, int width, int height, int x, int y) {
-    // output target
-    glBindFramebuffer(GL_FRAMEBUFFER, outputFBO);
-    glViewport(x, y, width, height);
+    // Bind LUT
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_3D, m_colorGrading.getLUT(ColorGrading::Preset::Day));
+    glUniform1i(glGetUniformLocation(m_colorGradingShader, "dayLUT"), 2);
+    glActiveTexture(GL_TEXTURE3);
+    glBindTexture(GL_TEXTURE_3D, m_colorGrading.getLUT(ColorGrading::Preset::Sunset));
+    glUniform1i(glGetUniformLocation(m_colorGradingShader, "sunsetLUT"), 3);
+    glActiveTexture(GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_3D, m_colorGrading.getLUT(ColorGrading::Preset::Night));
+    glUniform1i(glGetUniformLocation(m_colorGradingShader, "nightLUT"), 4);
+    glUniform1f(glGetUniformLocation(m_colorGradingShader, "lutSize"), float(ColorGrading::LUT_SIZE));
+    glUniform1f(glGetUniformLocation(m_colorGradingShader, "gradingTime"), settings.gradingTime);
 
-    // rendering
-    glDisable(GL_DEPTH_TEST);
-    glUseProgram(shader);
-
-    // color texture
+    endPostProcessPass();
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_3D, 0);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, colorTexture);
-    glUniform1i(glGetUniformLocation(shader, "colorTex"), 0);
-
-    // depth texture
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, depthTexture);
-    glUniform1i(glGetUniformLocation(shader, "depthTex"), 1);
+    return target.colorTex;
+}
+// RenderPass: Tone Mapping
+GLuint Realtime::renderDynamicRangePass(GLuint inputTexture, bool enableHDR){
+    SceneFBO &target = getNextPostProcessFBO(inputTexture);
+    beginPostProcessPass(m_toneMappingShader, inputTexture, 0, target.fbo, target.width, target.height);
+    glUniform1i(glGetUniformLocation(m_toneMappingShader, "enableHDR"), enableHDR);
+    glUniform1f(glGetUniformLocation(m_toneMappingShader, "exposure"), settings.exposure);
+    endPostProcessPass();
+    return target.colorTex;
+}
+// RenderPass: Bloom Extract Brightness
+GLuint Realtime::renderBloomExtractPass(GLuint inputTexture){
+    SceneFBO &target = m_bloomExtractFBO;
+    beginPostProcessPass(m_bloomExtractShader, inputTexture, 0, target.fbo, target.width, target.height);
+    float threshold = settings.bloomThreshold;
+    glUniform1f(glGetUniformLocation(m_bloomExtractShader, "threshold"), threshold);
+    glUniform1f(glGetUniformLocation(m_bloomExtractShader, "softKnee"), 0.2f);
+    endPostProcessPass();
+    return target.colorTex;
+}
+// RenderPass: Bloom Blur
+void Realtime::renderBloomBlurPass(GLuint inputTexture, SceneFBO &target, bool horizontal){
+    beginPostProcessPass(m_bloomBlurShader, inputTexture, 0, target.fbo, target.width, target.height);
+    glUniform1i(glGetUniformLocation(m_bloomBlurShader, "horizontal"), horizontal);
+    endPostProcessPass();
+}
+// RenderPass: Bloom DownSample
+void Realtime::renderBloomDownsamplePass(GLuint inputTexture, SceneFBO &target)
+{
+    // input texture has its own resolution, passed in as target instead
+    beginPostProcessPass(m_bloomBlurShader, inputTexture, 0, target.fbo, target.width, target.height);
+    endPostProcessPass();
+}
+void Realtime::generateBloomTextures(GLuint inputTexture){
+    GLuint sourceTexture = renderBloomExtractPass(inputTexture);
+    for (int i = 0; i < BLOOM_LEVELS; ++i) { // store different bloom resolution to fbos
+        BloomLevel &level = m_bloomLevels[i];
+        renderBloomDownsamplePass(sourceTexture, level.buffer);
+        sourceTexture = level.buffer.colorTex;
+    }
+    for (int i = 0; i < BLOOM_LEVELS; ++i) { // blur different resolution
+        BloomLevel &level = m_bloomLevels[i];
+        // Horizontal blur: buffer -> temp
+        renderBloomBlurPass(level.buffer.colorTex, level.temp, true);
+        // Vertical blur: temp -> buffer
+        renderBloomBlurPass(level.temp.colorTex, level.buffer, false);
+    }
 }
 
+// RenderPass: Bloom Combine
+GLuint Realtime::renderBloomCombinePass(GLuint inputTexture){
+    SceneFBO &target = getNextPostProcessFBO(inputTexture);
+    beginPostProcessPass(m_bloomCombineShader, inputTexture, 0, target.fbo, target.width, target.height);
+    // bind multi-scale bloom textures
+    for (int i = 0; i < BLOOM_LEVELS; ++i) {
+        glActiveTexture(GL_TEXTURE2 + i);
+        glBindTexture(GL_TEXTURE_2D, m_bloomLevels[i].buffer.colorTex);
+        std::string uniformName = "bloomLevel" + std::to_string(i);
+
+        glUniform1i(glGetUniformLocation(m_bloomCombineShader, uniformName.c_str()), 2 + i);
+    }
+    glUniform1f(glGetUniformLocation(m_bloomCombineShader, "bloomIntensity"), settings.bloomIntensity);
+    endPostProcessPass();
+    // unbind
+    for (int i = 0; i < BLOOM_LEVELS; ++i) {
+        glActiveTexture(GL_TEXTURE2 + i);
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
+    glActiveTexture(GL_TEXTURE0);
+    return target.colorTex;
+}
+
+// RenderPass: Final Color + Depth Composition
 void Realtime::renderCompositePass(GLuint colorTex, GLuint outputFBO, int width, int height, int x, int y) {
     // color texture by each effects
     beginPostProcessPass(m_postShader, colorTex, m_sceneFBO.depthTex, outputFBO, width, height, x, y);
@@ -466,26 +617,11 @@ void Realtime::renderCompositePass(GLuint colorTex, GLuint outputFBO, int width,
     glUniform1i(glGetUniformLocation(m_postShader, "showDepth"), settings.showDepth);
     glUniform1i(glGetUniformLocation(m_postShader, "showShadowMap"),
                 settings.showShadowMap && m_hasShadowLight);
-    glUniform1i(glGetUniformLocation(m_postShader, "enablePostProcess"), settings.enablePostProcess);
+
     glUniform1f(glGetUniformLocation(m_postShader, "nearPlane"), settings.nearPlane);
     glUniform1f(glGetUniformLocation(m_postShader, "farPlane"),  settings.farPlane);
 
     endPostProcessPass();
-}
-
-void Realtime::endPostProcessPass() {
-    // Render fullscreen quad
-    glBindVertexArray(m_quadVAO);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-    glBindVertexArray(0);
-
-    // Cleanup (units 2 = shadow map, 1 = depth, 0 = color)
-    for (GLenum unit : {GL_TEXTURE2, GL_TEXTURE1, GL_TEXTURE0}) {
-        glActiveTexture(unit);
-        glBindTexture(GL_TEXTURE_2D, 0);
-    }
-    glUseProgram(0);
-    glEnable(GL_DEPTH_TEST);
 }
 
 GLuint Realtime::createColorTexture(int width, int height) {
@@ -494,7 +630,7 @@ GLuint Realtime::createColorTexture(int width, int height) {
     glGenTextures(1, &texture);
     glBindTexture(GL_TEXTURE_2D, texture);
 
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, width, height, 0, GL_RGBA, GL_FLOAT, nullptr);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -541,6 +677,26 @@ void Realtime::destroyFBO(SceneFBO &target) {
     if (target.depthTex) glDeleteTextures(1, &target.depthTex);
 
     target = SceneFBO{};
+}
+void Realtime::createBloomFBOs(int width, int height)
+{
+    destroyBloomFBOs();
+    createFBO(m_bloomExtractFBO, width, height, false);
+    // bloom textures for different scale
+    for (int i = 0; i < BLOOM_LEVELS; ++i) {
+        width = std::max(1, width / 2);
+        height = std::max(1, height / 2);
+        createFBO(m_bloomLevels[i].buffer, width, height, false);
+        createFBO(m_bloomLevels[i].temp, width, height, false);
+    }
+}
+void Realtime::destroyBloomFBOs()
+{
+    destroyFBO(m_bloomExtractFBO);
+    for (int i = 0; i < BLOOM_LEVELS; ++i) {
+        destroyFBO(m_bloomLevels[i].buffer);
+        destroyFBO(m_bloomLevels[i].temp);
+    }
 }
 Realtime::SceneFBO &Realtime::getNextPostProcessFBO(GLuint inputTexture) {
     if (inputTexture == m_postProcessFBOs[0].colorTex) {

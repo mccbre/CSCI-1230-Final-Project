@@ -58,6 +58,7 @@ add_executable(${PROJECT_NAME}
     src/shapes/lagoon.cpp
     src/gl/shapebuffer.h
     src/gl/shapebuffer.cpp
+
     src/gl/normalmap.h
     src/gl/normalmap.cpp
     src/lsystem/lsystem.h
@@ -69,7 +70,8 @@ add_executable(${PROJECT_NAME}
     src/lsystem/species.h
     src/lsystem/species.cpp
 
-
+    src/postprocessing/colorgrading.h src/postprocessing/colorgrading.cpp
+    src/postprocessing/bloom.h src/postprocessing/bloom.cpp
 
 )
 
@@ -101,7 +103,13 @@ qt6_add_resources(${PROJECT_NAME} "Resources"
         resources/shaders/postprocess.frag
         resources/shaders/shadow.vert
         resources/shaders/shadow.frag
-)
+        resources/shaders/colorgrading.frag
+        resources/shaders/tonemapping.frag
+        resources/shaders/bloomextract.frag
+        resources/shaders/bloomblur.frag
+        resources/shaders/bloomdownsample.frag
+        resources/shaders/bloomcombine.frag
+    )
 
 # GLEW: this provides support for Windows (including 64-bit)
 if (WIN32)

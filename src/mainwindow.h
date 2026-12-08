@@ -67,6 +67,13 @@ private:
 
     QCheckBox *depthView;
     QCheckBox *postProcessView;
+    QCheckBox *colorGradingView;
+    QSlider *gradingTimeSlider;
+    QCheckBox *hdrView;
+    QSlider *exposureSlider;
+    QCheckBox *bloomView;
+    QSlider *bloomIntensitySlider;
+    QSlider *bloomThresholdSlider;
     void connectFinalProject();
 
 private slots:
@@ -91,4 +98,11 @@ private slots:
 
     void onDepthView();
     void onPostProcessView();
+    void onColorGradingView();
+    void onGradingTimeChanged(int value);
+    void onHDRView();
+    void onExposureChanged(int value);
+    void onBloomView();
+    void onBloomIntensityChanged(int value);
+    void onBloomThresholdChanged(int value);
 };
