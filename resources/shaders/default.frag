@@ -58,6 +58,7 @@ uniform bool renderingReflection;
 uniform float waterHeight;
 uniform sampler2D reflectionTexture;
 uniform mat4 reflectionViewProj;
+uniform float gradingTime;
 
 // ---------- Shadow Mapping + Realtime Soft Shadows (Khadija) ----------
 uniform mat4 lightSpaceMatrix;
@@ -189,6 +190,7 @@ vec3 getEpcotColor(float height, float animationTime) {
     return mix(middleColor, topColor, (t - 0.5) * 2.0);
 }
 void main() {
+    float nightFactor = smoothstep(0.3, 0.85, gradingTime);
     // Remove geometry below the reflection plane
     if (renderingReflection &&
         worldPosition.y < waterHeight) {
@@ -221,8 +223,8 @@ void main() {
     }
 
     vec3 V = normalize(cameraPosition - worldPosition);
-
-    vec3 color = ka * matAmbient;
+    float ambientStrength = mix(1.8, 1.0, nightFactor);
+    vec3 color = ka * matAmbient * ambientStrength;
 
     // Normal mapping on top of lagoon
     bool isWaterSurface = isWater && worldNormal.y > 0.9;
@@ -251,6 +253,14 @@ void main() {
 
     for (int i = 0; i < numLights; i++) {
         Light light = lights[i];
+        if (light.type == LIGHT_DIRECTIONAL) {
+            vec3 dayLight = vec3(1.0, 0.96, 0.88);
+            vec3 nightLight = light.color;
+
+            light.color = mix(dayLight * 0.8,
+                              nightLight,
+                              nightFactor);
+        }
         // Epcot environmental lights
         if (light.type == LIGHT_POINT && (i == 3 || i == 4)) {
             float height = clamp(
@@ -260,7 +270,7 @@ void main() {
 
             float phase = (i == 3) ? 0.0 : 1.5;
 
-            light.color = getEpcotColor(height, time + phase) * 1.5;
+            light.color = getEpcotColor(height, time + phase) * 1.5 * nightFactor;;
         }
         vec3 L;              // surface -> light
         float intensity = 1.0;
@@ -331,7 +341,7 @@ void main() {
         vec3 surfaceEmission = emission * 0.45;
         vec3 ledEmission = emission * ledMask * 8.0;
 
-        color += surfaceEmission + ledEmission;
+        color += (surfaceEmission + ledEmission) * nightFactor;
     } else {
         color += emission;
     }
@@ -340,18 +350,14 @@ void main() {
         vec4 reflectionClip =
             reflectionViewProj * vec4(worldPosition, 1.0);
 
-        vec2 reflectionUV =
-            reflectionClip.xy / reflectionClip.w;
+        vec2 reflectionUV = reflectionClip.xy / reflectionClip.w;
 
         reflectionUV = reflectionUV * 0.5 + 0.5;
 
         // Distort reflection using animated water normals
         float distortionStrength = 0.035;
 
-        vec2 distortion = vec2(
-            N.x * 0.065,
-            N.z * 0.015
-        );
+        vec2 distortion = vec2( N.x * 0.065, N.z * 0.015);
 
         reflectionUV += distortion;
 
@@ -365,19 +371,11 @@ void main() {
         reflectionColor *= 0.75;
 
         float NdotV = clamp(dot(N, V), 0.0, 1.0);
-
-        float fresnel = 0.02
-            + 0.98 * pow(1.0 - NdotV, 5.0);
-
+        float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
         float reflectionWeight = mix(0.5, 0.9, fresnel);
-
         vec3 waterTint = vec3(0.015, 0.025, 0.06);
 
-        color = mix(
-            color + waterTint,
-            reflectionColor,
-            reflectionWeight
-        );
+        color = mix(color + waterTint, reflectionColor, reflectionWeight);
     }
 
     fragColor = vec4(max(color, vec3(0.0)), 1.0);

@@ -118,6 +118,7 @@ void Realtime::finish() {
     glDeleteProgram(m_bloomBlurShader);
     glDeleteProgram(m_bloomDownsampleShader);
     glDeleteProgram(m_bloomCombineShader);
+    glDeleteProgram(m_skyShader);
     m_colorGradingShader = 0;
 
     // SCROLLING BRYCE
@@ -222,7 +223,9 @@ void Realtime::initializeGL() {
                                                                 ":/resources/shaders/bloomdownsample.frag");
     m_bloomCombineShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
                                                              ":/resources/shaders/bloomcombine.frag");
-
+    m_skyShader = ShaderLoader::createShaderProgram(":/resources/shaders/postprocess.vert",
+                                                    ":/resources/shaders/sky.frag"
+                                                    );
     // BRYCE SCROLL
     glUseProgram(m_shader);
     glUniform1i(glGetUniformLocation(m_shader, "colorTexture"), kColorTextureUnit);
@@ -282,10 +285,13 @@ void Realtime::paintGL() {
     if (m_sceneLoaded) {
         renderReflectionPass();
     }
+
     // Pass 1: scene -> offscreen FBO (color + depth texture)
     glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO.fbo);
     glViewport(0, 0, width, height);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    renderSkyPass(m_camera.getViewMatrix(), m_camera.getProjectionMatrix(), m_camera.getPosition(), width, height);
+
     if (m_sceneLoaded) renderScenePass();
 
     // Pass 1.1: Fog
@@ -402,6 +408,14 @@ void Realtime::renderReflectionPass() {
     glDisable(GL_CULL_FACE);
 
     m_renderingReflection = true;
+    renderSkyPass(
+        m_reflectionView,
+        m_camera.getProjectionMatrix(),
+        m_reflectionCameraPos,
+        m_reflectionFBO.width,
+        m_reflectionFBO.height
+        );
+
     renderScenePass();
     // Render fireworks into Reflection FBO
     ParticleSystem::ParticleFog fog;
@@ -422,6 +436,7 @@ void Realtime::renderScenePass() {
     glActiveTexture(GL_TEXTURE0 + kReflectionTextureUnit);
     glBindTexture(GL_TEXTURE_2D, m_renderingReflection ? 0 : m_reflectionFBO.colorTex);
     glActiveTexture(GL_TEXTURE0);
+    glUniform1f(glGetUniformLocation(m_shader, "gradingTime"), settings.gradingTime);
 
     glm::mat4 view = m_renderingReflection ? m_reflectionView : m_camera.getViewMatrix();
     glm::mat4 proj = m_camera.getProjectionMatrix();
@@ -798,7 +813,35 @@ GLuint Realtime::renderBloomCombinePass(GLuint inputTexture){
     glActiveTexture(GL_TEXTURE0);
     return target.colorTex;
 }
+// RenderPass: Sky
+void Realtime::renderSkyPass(const glm::mat4 &view, const glm::mat4 &proj, const glm::vec3 &cameraPos, int width, int height) {
+    glm::mat4 inverseViewProj = glm::inverse(proj * view);
 
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_BLEND);
+    glDisable(GL_CULL_FACE);
+
+    glUseProgram(m_skyShader);
+
+    glUniformMatrix4fv(glGetUniformLocation(m_skyShader, "inverseViewProj"), 1, GL_FALSE, &inverseViewProj[0][0]);
+    glUniform3fv(glGetUniformLocation(m_skyShader, "cameraPosition"), 1, &cameraPos[0]);
+    glUniform2f(glGetUniformLocation(m_skyShader, "resolution"),float(width), float(height));
+    glUniform1f(glGetUniformLocation(m_skyShader, "gradingTime"), settings.gradingTime);
+
+    glBindVertexArray(m_quadVAO);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+
+    glUseProgram(0);
+
+    glDepthMask(GL_TRUE);
+    glEnable(GL_DEPTH_TEST);
+
+    // Restore culling according to current pass
+    if (!m_renderingReflection)
+        glEnable(GL_CULL_FACE);
+}
 // RenderPass: Final Color + Depth Composition
 void Realtime::renderCompositePass(GLuint colorTex, GLuint outputFBO, int width, int height, int x, int y) {
     // color texture by each effects

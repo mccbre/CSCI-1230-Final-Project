@@ -122,6 +122,9 @@ private:
     float m_waterHeight = 0.07f;
 
     static constexpr int kReflectionTextureUnit = 7;
+    // sky:
+    GLuint m_skyShader = 0;
+    void renderSkyPass(const glm::mat4 &view, const glm::mat4 &proj, const glm::vec3 &cameraPos, int width, int height);
 
     // ---- Shadow Mapping ----
     struct ShadowFBO { GLuint fbo = 0; GLuint depthTex = 0; int size = 0; };

@@ -69,7 +69,7 @@ void main() {
     if (fogEnabled) {
         float depth = texture(depthTex, uv).r;
         // empty background (depth 1) is all fog, so the sky matches the fog color
-        float f = depth >= 1.0 ? 0.0 : fogFactor(linearizeDepth(depth));
+        float f = depth >= 1.0 ? 1.0 : fogFactor(linearizeDepth(depth));
         fragColor.rgb = f * fragColor.rgb + (1.0 - f) * fogColor;
     }
     // end of addition
