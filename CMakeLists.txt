@@ -73,6 +73,10 @@ add_executable(${PROJECT_NAME}
     src/postprocessing/colorgrading.h src/postprocessing/colorgrading.cpp
     src/postprocessing/bloom.h src/postprocessing/bloom.cpp
 
+    # ---------- Particle Systems (Bryce) ----------
+    src/particles/particlesystem.h
+    src/particles/particlesystem.cpp
+
 )
 
 # GLM: this creates its library and allows you to `#include "glm/..."`
@@ -109,7 +113,10 @@ qt6_add_resources(${PROJECT_NAME} "Resources"
         resources/shaders/bloomblur.frag
         resources/shaders/bloomdownsample.frag
         resources/shaders/bloomcombine.frag
-    )
+        # ---------- Particle Systems (Bryce) ----------
+        resources/shaders/particle.vert
+        resources/shaders/particle.frag
+)
 
 # GLEW: this provides support for Windows (including 64-bit)
 if (WIN32)

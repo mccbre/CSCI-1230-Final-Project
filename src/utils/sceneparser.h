@@ -10,6 +10,14 @@ struct RenderShapeData {
     glm::mat4 ctm; // the cumulative transformation matrix
 };
 
+// ---------- Particle Systems (Bryce) ----------
+// A firework launcher placed in the world
+struct RenderFireworkData {
+    SceneFireworkData data;
+    glm::vec3 position; // CTM applied
+};
+// ---------- end Particle Systems ----------
+
 // Struct which contains all the data needed to render a scene
 struct RenderData {
     SceneGlobalData globalData;
@@ -17,6 +25,7 @@ struct RenderData {
 
     std::vector<SceneLightData> lights;
     std::vector<RenderShapeData> shapes;
+    std::vector<RenderFireworkData> fireworks;   // Particle Systems (Bryce)
 };
 
 class SceneParser {

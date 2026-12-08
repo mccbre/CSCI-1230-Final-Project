@@ -57,6 +57,13 @@ void traverse(const SceneNode *node, glm::mat4 ctm, RenderData &renderData) {
         renderData.lights.push_back(data);
     }
 
+    // BRYCE PAR-TICKLES!!!
+    // launchers fire from the node's origin, like point lights
+    for (const SceneFireworkData *fw : node->fireworks) {
+        renderData.fireworks.push_back(RenderFireworkData{*fw, glm::vec3(ctm * glm::vec4(0.f, 0.f, 0.f, 1.f))});
+    }
+    // MORE BRYCE STUFF???
+
     for (const SceneNode *child : node->children) {
         traverse(child, ctm, renderData);
     }
@@ -75,6 +82,7 @@ bool SceneParser::parse(std::string filepath, RenderData &renderData) {
     renderData.cameraData = fileReader.getCameraData();
     renderData.shapes.clear();
     renderData.lights.clear();
+    renderData.fireworks.clear();   // PARTICLE BRYCE
 
     traverse(fileReader.getRootNode(), glm::mat4(1.f), renderData);
     return true;

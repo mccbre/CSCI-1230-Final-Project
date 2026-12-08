@@ -46,6 +46,18 @@ struct Settings {
     bool enableBloom = false;
     float bloomIntensity = 0.8f;
     float bloomThreshold = 0.7f;
+
+    // Bryce FOG
+    bool fogEnabled = false;
+    int fogMode = 0;                // 0 linear, 1 exponential, 2 exponential squared
+    float fogColor[3] = {0.08f, 0.09f, 0.13f};
+    float fogStart = 2.f;
+    float fogEnd = 10.f;
+    float fogDensity = 0.25f;
+
+    // Bryce Particles
+    bool particlesEnabled = true;
+    // END BRYCES
 };
 
 

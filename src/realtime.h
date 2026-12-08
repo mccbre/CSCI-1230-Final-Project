@@ -14,6 +14,8 @@
 #include <QTimer>
 
 #include <array>
+#include <map>        // Bryce SCROLL
+#include <string>     // Bryce SCROLL
 #include <memory>
 #include <vector>
 #include "camera/camera.h"
@@ -23,6 +25,7 @@
 #include "camera/camerapath.h"
 #include "lsystem/trees.h"
 #include "postprocessing/colorgrading.h"
+#include "particles/particlesystem.h"   // Bryce PARTICLE
 
 class Realtime : public QOpenGLWidget
 {
@@ -204,4 +207,23 @@ private:
     void createBloomFBOs(int width, int height);
     void destroyBloomFBOs();
     void generateBloomTextures(GLuint inputTexture);
+
+    //Bryce SCROLL -------------------------------------------------
+    std::map<std::string, GLuint> m_textures;    // loaded once per file; 0 = failed to load
+    GLuint loadTexture(const std::string &filename);
+    void setTextureUniforms(const SceneMaterial &material);
+    void drawSingleObject(const DrawObject &obj);   // one non-instanced draw (textured objects)
+    static constexpr int kColorTextureUnit = 5;  // McCormick's normal maps use 2-4
+    static constexpr int kShadowMapUnit = 6;     // Khadija's shadow map (was 2, clashed with normalMap)
+
+
+    // Bryce PARTICLE
+    ParticleSystem m_particles;
+    static constexpr int kMaxParticles = 10000;
+    void uploadFireworkLights();   // adds firework lights after the scene's lights, every frame
+
+
+    // Bryce FOG
+    void setFogUniforms();
+    // end BRYCE ---------------------------
 };
