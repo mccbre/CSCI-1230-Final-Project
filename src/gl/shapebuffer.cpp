@@ -33,7 +33,7 @@ void ShapeBuffer::create() {
     glBufferData(GL_ARRAY_BUFFER, empty.size() * sizeof(GLfloat), empty.data(), GL_STREAM_DRAW);
     // Floats per instance
     const GLsizei instanceStride = kFloatsPerInstance * sizeof(GLfloat);
-    const int layout[11][3] = {
+    const int layout[12][3] = {
         // Model matrix
         {4, 4, 0}, {5, 4, 4}, {6, 4, 8}, {7, 4, 12},
         // Normal matrix
@@ -46,8 +46,10 @@ void ShapeBuffer::create() {
         {13, 3, 31},
         // Shininess
         {14, 1, 34},
+        // Emissive
+        {15, 3, 35}
     };
-    for (int k = 0; k < 11; k++) {
+    for (int k = 0; k < 12; k++) {
         GLuint location = GLuint(layout[k][0]);
         glEnableVertexAttribArray(location);
         glVertexAttribPointer(location,  layout[k][1], GL_FLOAT, GL_FALSE, instanceStride,

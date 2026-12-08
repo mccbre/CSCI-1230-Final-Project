@@ -81,7 +81,12 @@ private:
         bool operator==(const TessellationKey &) const = default;
     };
 
-    struct UniformLocations { GLint model, normal, view, proj, cameraPos, cAmbient, cDiffuse, cSpecular, shininess, sphereMapping, useInstancing, time, isWater, normalMapping; };
+    struct UniformLocations {
+        GLint model, normal, view, proj, cameraPos;
+        GLint cAmbient, cDiffuse, cSpecular, shininess, cEmissive;
+        GLint sphereMapping, useInstancing;
+        GLint time, isWater, normalMapping;
+    };
 
     // ---- Final project: render passes ----
     struct SceneFBO {
@@ -106,6 +111,17 @@ private:
 
     GLuint m_postShader = 0;
     GLuint m_quadVAO = 0, m_quadVBO = 0;
+
+    // reflections:
+    SceneFBO m_reflectionFBO;
+    glm::mat4 m_reflectionViewProj{1.f};
+    bool m_renderingReflection = false;
+    void renderReflectionPass();
+    glm::mat4 m_reflectionView{1.f};
+    glm::vec3 m_reflectionCameraPos{0.f};
+    float m_waterHeight = 0.07f;
+
+    static constexpr int kReflectionTextureUnit = 7;
 
     // ---- Shadow Mapping ----
     struct ShadowFBO { GLuint fbo = 0; GLuint depthTex = 0; int size = 0; };
@@ -152,6 +168,7 @@ private:
     static constexpr int kTreeIterations = 4;
     static constexpr float kPlantDetail = 0.5f;
     static constexpr float kMinCameraHeight = 1.5f;
+
     QElapsedTimer m_fpsTimer;
     int m_frameCount = 0;
     int m_drawCalls = 0;
@@ -218,12 +235,14 @@ private:
 
 
     // Bryce PARTICLE
+    void renderParticlePass();
     ParticleSystem m_particles;
     static constexpr int kMaxParticles = 10000;
     void uploadFireworkLights();   // adds firework lights after the scene's lights, every frame
 
 
     // Bryce FOG
-    void setFogUniforms();
+    GLuint renderFogPass(GLuint inputTexture);
+    void setFogUniforms(bool enabled);
     // end BRYCE ---------------------------
 };

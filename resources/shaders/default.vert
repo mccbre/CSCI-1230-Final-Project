@@ -11,6 +11,7 @@ layout(location = 11) in vec3 instanceAmbient;
 layout(location = 12) in vec3 instanceDiffuse;
 layout(location = 13) in vec3 instanceSpecular;
 layout(location = 14) in float instanceShininess;
+layout(location = 15) in vec3 instanceEmissive;
 
 uniform bool useInstancing;
 
@@ -24,12 +25,14 @@ flat out vec3 matAmbient;
 flat out vec3 matDiffuse;
 flat out vec3 matSpecular;
 flat out float matShininess;
+flat out vec3 matEmissive;
 
 uniform mat4 modelMatrix;
 uniform vec3 cAmbient;
 uniform vec3 cDiffuse;
 uniform vec3 cSpecular;
 uniform float shininess;
+uniform vec3 cEmissive;
 // inverse-transpose of modelMatrix's upper 3x3, computed on the CPU
 uniform mat3 normalMatrix;
 uniform mat4 viewMatrix;
@@ -48,5 +51,6 @@ void main() {
     matDiffuse = useInstancing ? instanceDiffuse : cDiffuse;
     matSpecular = useInstancing ? instanceSpecular : cSpecular;
     matShininess = useInstancing ? instanceShininess : shininess;
+    matEmissive = useInstancing ? instanceEmissive : cEmissive;
     gl_Position = projMatrix * viewMatrix * world;
 }

@@ -51,9 +51,9 @@ struct Settings {
     bool fogEnabled = false;
     int fogMode = 0;                // 0 linear, 1 exponential, 2 exponential squared
     float fogColor[3] = {0.08f, 0.09f, 0.13f};
-    float fogStart = 2.f;
-    float fogEnd = 10.f;
-    float fogDensity = 0.25f;
+    float fogStart = 10.f;
+    float fogEnd = 100.f;
+    float fogDensity = 0.01f;
 
     // Bryce Particles
     bool particlesEnabled = true;

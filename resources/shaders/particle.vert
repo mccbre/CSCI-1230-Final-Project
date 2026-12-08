@@ -24,4 +24,14 @@ void main() {
     vec4 viewPos = view * vec4(worldPos, 1.0);
     viewDepth = -viewPos.z;
     gl_Position = proj * viewPos;
+    // vec4 viewPos = view * vec4(posSize.xyz, 1.0);
+
+    // // Keep a fixed particle size
+    // viewPos.xy += corner * posSize.w;
+
+    // uv = corner * 2.0;
+    // particleColor = color;
+    // viewDepth = -viewPos.z;
+
+    // gl_Position = proj * viewPos;
 }

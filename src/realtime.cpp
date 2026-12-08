@@ -97,6 +97,7 @@ void Realtime::finish() {
     glDeleteProgram(m_shader);
 
     destroyFBO(m_sceneFBO);
+    destroyFBO(m_reflectionFBO);
     for (auto &fbo : m_postProcessFBOs) {
         destroyFBO(fbo);
     }
@@ -168,6 +169,7 @@ void Realtime::initializeGL() {
     m_uniforms.cDiffuse  = glGetUniformLocation(m_shader, "cDiffuse");
     m_uniforms.cSpecular = glGetUniformLocation(m_shader, "cSpecular");
     m_uniforms.shininess = glGetUniformLocation(m_shader, "shininess");
+    m_uniforms.cEmissive = glGetUniformLocation(m_shader, "cEmissive");
     m_uniforms.sphereMapping = glGetUniformLocation(m_shader, "sphereMapping");
     m_uniforms.useInstancing = glGetUniformLocation(m_shader, "useInstancing");
     m_uniforms.time = glGetUniformLocation(m_shader, "time");
@@ -181,6 +183,8 @@ void Realtime::initializeGL() {
     glUniform1i(glGetUniformLocation(m_shader, "normalMap"), kNormalMapUnit);
     glUniform1i(glGetUniformLocation(m_shader, "waterNormalMap"), kWaterNormalUnit);
     glUniform1i(glGetUniformLocation(m_shader, "groundNormalMap"), kGroundNormalUnit);
+    glUniform1i(glGetUniformLocation(m_shader, "reflectionTexture"), kReflectionTextureUnit);
+
     glUseProgram(0);
 
     for (auto &lods : m_shapeBuffers) {
@@ -248,6 +252,11 @@ void Realtime::paintGL() {
     if (width != m_sceneFBO.width || height != m_sceneFBO.height) {
         createFBO(m_sceneFBO, width, height, true);  // viewport is in pixels, so Retina is handled
     }
+    // Prepare Reflection FBO
+    if (width != m_reflectionFBO.width ||
+        height != m_reflectionFBO.height) {
+        createFBO(m_reflectionFBO, width, height, true);
+    }
     // Prepare Post-Processing FBOs: colors only
     for (auto &fbo : m_postProcessFBOs) {
         if (width != fbo.width || height != fbo.height) {
@@ -269,12 +278,35 @@ void Realtime::paintGL() {
         }
         renderShadowPass(m_lightSpaceMatrix);
     }
-
+    // Pass 0.5: Planar Reflection
+    if (m_sceneLoaded) {
+        renderReflectionPass();
+    }
     // Pass 1: scene -> offscreen FBO (color + depth texture)
     glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO.fbo);
     glViewport(0, 0, width, height);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     if (m_sceneLoaded) renderScenePass();
+
+    // Pass 1.1: Fog
+    if (settings.fogEnabled) {
+        SceneFBO &target = getNextPostProcessFBO(m_sceneFBO.colorTex);
+
+        renderFogPass(m_sceneFBO.colorTex);
+
+        // Copy fogged color back to Scene FBO
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, target.fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_sceneFBO.fbo);
+
+        glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    }
+    // Pass 1.2: Particles
+    glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO.fbo);
+    glViewport(0, 0, width, height);
+
+    if (m_sceneLoaded && settings.particlesEnabled) {
+        renderParticlePass();
+    }
 
     // Pass 2: Post-processing
     GLuint currentColorTexture = m_sceneFBO.colorTex;
@@ -292,7 +324,6 @@ void Realtime::paintGL() {
 
     // Pass 3: Final composite
     renderCompositePass(currentColorTexture, outputFBO, width, height, viewport[0], viewport[1]);
-
     if (settings.printFrameTime) {
         glFinish();   // wait for the GPU so the number is real render time
         m_frameTimeAccumMs += m_frameTimer.nsecsElapsed() / 1e6;
@@ -310,8 +341,14 @@ void Realtime::beginPostProcessPass(GLuint shader, GLuint colorTexture, GLuint d
     glBindFramebuffer(GL_FRAMEBUFFER, outputFBO);
     glViewport(x, y, width, height);
 
-    // rendering
+    // Post-processing rendering state
     glDisable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_CULL_FACE);
+    glDepthMask(GL_FALSE);
+
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+
     glUseProgram(shader);
 
     // color texture
@@ -337,16 +374,61 @@ void Realtime::endPostProcessPass() {
     }
 
     glUseProgram(0);
+    // Restore scene rendering state
     glEnable(GL_DEPTH_TEST);
-}
+    glDepthFunc(GL_LESS);
+    glDepthMask(GL_TRUE);
 
+    glEnable(GL_CULL_FACE);
+    glDisable(GL_BLEND);
+}
+void Realtime::renderReflectionPass() {
+    // Reflection matrix across y = waterHeight
+    glm::mat4 reflection(1.f);
+    reflection[1][1] = -1.f;
+    reflection[3][1] = 2.f * m_waterHeight;
+
+    // Mirrored view and camera position
+    m_reflectionView = m_camera.getViewMatrix() * reflection;
+    m_reflectionCameraPos = glm::vec3(reflection * glm::vec4(m_camera.getPosition(), 1.f));
+    m_reflectionViewProj = m_camera.getProjectionMatrix() * m_reflectionView;
+
+    // Bind reflection target
+    glBindFramebuffer(GL_FRAMEBUFFER, m_reflectionFBO.fbo);
+    glViewport(0, 0, m_reflectionFBO.width, m_reflectionFBO.height );
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    // Reflection reverses triangle winding
+    glDisable(GL_CULL_FACE);
+
+    m_renderingReflection = true;
+    renderScenePass();
+    // Render fireworks into Reflection FBO
+    ParticleSystem::ParticleFog fog;
+    fog.enabled = false;
+    m_particles.draw(m_reflectionView, m_camera.getProjectionMatrix(), 0, fog );
+    m_renderingReflection = false;
+
+    glEnable(GL_CULL_FACE);
+}
 // RenderPass: Phong
 void Realtime::renderScenePass() {
     glUseProgram(m_shader);
+    // Reflection clipping
+    glUniform1i(glGetUniformLocation(m_shader, "renderingReflection"), m_renderingReflection);
+    glUniform1f(glGetUniformLocation(m_shader, "waterHeight"), m_waterHeight);
+    // Reflection texture
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "reflectionViewProj"), 1, GL_FALSE, &m_reflectionViewProj[0][0]);
+    glActiveTexture(GL_TEXTURE0 + kReflectionTextureUnit);
+    glBindTexture(GL_TEXTURE_2D, m_renderingReflection ? 0 : m_reflectionFBO.colorTex);
+    glActiveTexture(GL_TEXTURE0);
 
-    glUniformMatrix4fv(m_uniforms.view, 1, GL_FALSE, &m_camera.getViewMatrix()[0][0]);
-    glUniformMatrix4fv(m_uniforms.proj, 1, GL_FALSE, &m_camera.getProjectionMatrix()[0][0]);
-    glm::vec3 camPos = m_camera.getPosition();
+    glm::mat4 view = m_renderingReflection ? m_reflectionView : m_camera.getViewMatrix();
+    glm::mat4 proj = m_camera.getProjectionMatrix();
+    glm::vec3 camPos = m_renderingReflection ? m_reflectionCameraPos : m_camera.getPosition();
+
+    glUniformMatrix4fv(m_uniforms.view, 1, GL_FALSE, &view[0][0]);
+    glUniformMatrix4fv(m_uniforms.proj, 1, GL_FALSE, &proj[0][0]);
     glUniform3fv(m_uniforms.cameraPos, 1, &camPos[0]);
     glUniform1f(m_uniforms.time, m_seconds);
     glUniform1i(m_uniforms.normalMapping, settings.normalMapping);
@@ -371,7 +453,6 @@ void Realtime::renderScenePass() {
     // END SCROLL
 
     uploadFireworkLights();   // INHALE THE BRYCE PARTICLESSSSSS!!!
-
     // Extra credit 3: wireframe view, to make tessellation/LOD changes visible
     glPolygonMode(GL_FRONT_AND_BACK, settings.extraCredit3 ? GL_LINE : GL_FILL);
 
@@ -415,22 +496,38 @@ void Realtime::renderScenePass() {
     glActiveTexture(GL_TEXTURE0 + kShadowMapUnit);
     glBindTexture(GL_TEXTURE_2D, 0);
     glActiveTexture(GL_TEXTURE0);
+    glActiveTexture(GL_TEXTURE0 + kReflectionTextureUnit);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glUseProgram(0);
 }
+void Realtime::renderParticlePass() {
+    glEnable(GL_DEPTH_TEST);
 
+    ParticleSystem::ParticleFog fog;
+    fog.enabled = false;
+
+    m_particles.draw(m_camera, 0, fog);
+}
 // One draw per object
 void Realtime::renderObjectsOneByOne() {
     // Shader read matrices and materials from uniform
     glUniform1i(m_uniforms.useInstancing, 0);
     // Uniforms for each object
     for (const DrawObject &obj : m_objects) {
+        if (m_renderingReflection &&
+            obj.shapeIndex == kLagoonIndex) {
+            continue;
+        }
         glUniformMatrix4fv(m_uniforms.model, 1, GL_FALSE, &obj.modelMatrix[0][0]);
         glUniformMatrix3fv(m_uniforms.normal, 1, GL_FALSE, &obj.normalMatrix[0][0]);
         glUniform3fv(m_uniforms.cAmbient,  1, &obj.material.cAmbient[0]);
         glUniform3fv(m_uniforms.cDiffuse,  1, &obj.material.cDiffuse[0]);
         glUniform3fv(m_uniforms.cSpecular, 1, &obj.material.cSpecular[0]);
+        glUniform3fv(m_uniforms.cEmissive, 1, &obj.material.cEmissive[0]);
+
         glUniform1f(m_uniforms.shininess, obj.material.shininess);
 
         bool normalMapped = settings.normalMapping && obj.shapeIndex == kGeodesicIndex;
@@ -466,7 +563,7 @@ void Realtime::renderObjectsInstanced() {
             if (obj.material.textureMap.isUsed) continue;   // Bryce: textured objects drawn separately below
             int lod = settings.extraCredit1 ? lodLevel(obj) : 0;
             std::vector<float> &data = m_instanceData[obj.shapeIndex][lod];
-            // 35 floats per object
+            // 38 floats per object
             // Model matrix
             const float *model = &obj.modelMatrix[0][0];
             data.insert(data.end(), model, model + 16);
@@ -479,6 +576,7 @@ void Realtime::renderObjectsInstanced() {
                                         obj.material.cDiffuse[0], obj.material.cDiffuse[1], obj.material.cDiffuse[2],
                                         obj.material.cSpecular[0], obj.material.cSpecular[1], obj.material.cSpecular[2],
                                         obj.material.shininess,
+                                        obj.material.cEmissive[0], obj.material.cEmissive[1], obj.material.cEmissive[2]
                                     });
         }
     }
@@ -495,6 +593,9 @@ void Realtime::renderObjectsInstanced() {
             glUniform1i(m_uniforms.isWater, i == kLagoonIndex);
             // If rebuilt, send data to GPU
             if (rebuild) m_shapeBuffers[i][lod].uploadInstances(data);
+            // Skip drawing water in reflection pass
+            if (m_renderingReflection && i == kLagoonIndex)
+                continue;
             // Draw call for group
             m_shapeBuffers[i][lod].drawInstanced(count);
             m_drawCalls++;
@@ -514,11 +615,16 @@ void Realtime::renderObjectsInstanced() {
 
 // One non-instanced draw with this object's uniforms (used for textured objects)
 void Realtime::drawSingleObject(const DrawObject &obj) {
+    if (m_renderingReflection &&
+        obj.shapeIndex == kLagoonIndex) {
+        return;
+    }
     glUniformMatrix4fv(m_uniforms.model, 1, GL_FALSE, &obj.modelMatrix[0][0]);
     glUniformMatrix3fv(m_uniforms.normal, 1, GL_FALSE, &obj.normalMatrix[0][0]);
     glUniform3fv(m_uniforms.cAmbient,  1, &obj.material.cAmbient[0]);
     glUniform3fv(m_uniforms.cDiffuse,  1, &obj.material.cDiffuse[0]);
     glUniform3fv(m_uniforms.cSpecular, 1, &obj.material.cSpecular[0]);
+    glUniform3fv(m_uniforms.cEmissive, 1, &obj.material.cEmissive[0]);
     glUniform1f(m_uniforms.shininess, obj.material.shininess);
     glUniform1i(m_uniforms.sphereMapping, settings.normalMapping && obj.shapeIndex == kGeodesicIndex);
     glUniform1i(m_uniforms.isWater, obj.shapeIndex == kLagoonIndex);
@@ -590,7 +696,34 @@ GLuint Realtime::renderColorGradingPass(GLuint inputTexture){
     glActiveTexture(GL_TEXTURE0);
     return target.colorTex;
 }
+// RenderPass: Fog
+GLuint Realtime::renderFogPass(GLuint inputTexture) {
+    SceneFBO &target = getNextPostProcessFBO(inputTexture);
 
+    beginPostProcessPass(
+        m_postShader,
+        inputTexture,
+        m_sceneFBO.depthTex,
+        target.fbo,
+        target.width,
+        target.height
+        );
+
+    // Disable debug views
+    glUniform1i(glGetUniformLocation(m_postShader, "showDepth"), false);
+    glUniform1i(glGetUniformLocation(m_postShader, "showShadowMap"), false);
+
+    // Depth linearization
+    glUniform1f(glGetUniformLocation(m_postShader, "nearPlane"), settings.nearPlane);
+    glUniform1f(glGetUniformLocation(m_postShader, "farPlane"), settings.farPlane);
+
+    // Fog
+    setFogUniforms(settings.fogEnabled);
+
+    endPostProcessPass();
+
+    return target.colorTex;
+}
 // RenderPass: Tone Mapping
 GLuint Realtime::renderDynamicRangePass(GLuint inputTexture, bool enableHDR){
     SceneFBO &target = getNextPostProcessFBO(inputTexture);
@@ -623,7 +756,7 @@ void Realtime::renderBloomBlurPass(GLuint inputTexture, SceneFBO &target, bool h
 void Realtime::renderBloomDownsamplePass(GLuint inputTexture, SceneFBO &target)
 {
     // input texture has its own resolution, passed in as target instead
-    beginPostProcessPass(m_bloomBlurShader, inputTexture, 0, target.fbo, target.width, target.height);
+    beginPostProcessPass(m_bloomDownsampleShader, inputTexture, 0, target.fbo, target.width, target.height);
     endPostProcessPass();
 }
 
@@ -682,28 +815,28 @@ void Realtime::renderCompositePass(GLuint colorTex, GLuint outputFBO, int width,
 
     glUniform1f(glGetUniformLocation(m_postShader, "nearPlane"), settings.nearPlane);
     glUniform1f(glGetUniformLocation(m_postShader, "farPlane"),  settings.farPlane);
-    setFogUniforms();   // FOGGY BRYCE
+    setFogUniforms(false);   // FOGGY BRYCE
 
     endPostProcessPass();   // draws the fullscreen quad, unbinds units 0-2, re-enables depth test
 
     // Bryce Particles: drawn after the composite (and after fog) so sparks against the sky
     // stay visible; the scene's depth texture hides them behind objects
-    bool debugView = settings.showDepth || (settings.showShadowMap && m_hasShadowLight);
-    if (settings.particlesEnabled && !debugView) {
-        glBindFramebuffer(GL_FRAMEBUFFER, outputFBO);
-        glViewport(x, y, width, height);
-        glDisable(GL_DEPTH_TEST);
-        ParticleSystem::ParticleFog fog;
-        fog.enabled = settings.fogEnabled;
-        fog.mode = settings.fogMode;
-        fog.start = settings.fogStart;
-        fog.end = settings.fogEnd;
-        fog.density = settings.fogDensity;
-        m_particles.draw(m_camera, m_sceneFBO.depthTex, fog);
-        glActiveTexture(GL_TEXTURE0);
-        glUseProgram(0);
-        glEnable(GL_DEPTH_TEST);
-    }
+    // bool debugView = settings.showDepth || (settings.showShadowMap && m_hasShadowLight);
+    // if (settings.particlesEnabled && !debugView) {
+    //     glBindFramebuffer(GL_FRAMEBUFFER, outputFBO);
+    //     glViewport(x, y, width, height);
+    //     glDisable(GL_DEPTH_TEST);
+    //     ParticleSystem::ParticleFog fog;
+    //     fog.enabled = settings.fogEnabled;
+    //     fog.mode = settings.fogMode;
+    //     fog.start = settings.fogStart;
+    //     fog.end = settings.fogEnd;
+    //     fog.density = settings.fogDensity;
+    //     // m_particles.draw(m_camera, m_sceneFBO.depthTex, fog);
+    //     glActiveTexture(GL_TEXTURE0);
+    //     glUseProgram(0);
+    //     glEnable(GL_DEPTH_TEST);
+    // }
 }
 
 GLuint Realtime::createColorTexture(int width, int height) {
@@ -914,7 +1047,6 @@ void Realtime::renderShadowPass(const glm::mat4 &lightSpace) {
     }
     glUseProgram(0);
 }
-
 void Realtime::resizeGL(int w, int h) {
     // Tells OpenGL how big the screen is
     glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
@@ -966,6 +1098,11 @@ void Realtime::loadScene() {
         return;
     }
     m_renderData = std::move(data);
+    std::cout << "Scene lights: "
+              << m_renderData.lights.size()
+              << " Firework lights: "
+              << m_particles.getLights().size()
+              << std::endl;
 
     m_objects.clear();
     m_objects.reserve(m_renderData.shapes.size());
@@ -1246,11 +1383,14 @@ void Realtime::keyPressEvent(QKeyEvent *event) {
 
     // ---------- Particle Systems (Bryce) ----------
     // F: firework, B: big firework with trails (McCormick uses P R K I N G)
+    glm::vec3 launchPos = m_pathCenter + glm::vec3(0.f, 10.f, 0.f);
+
+    m_particles.launchFirework(launchPos);
     if (event->key() == Qt::Key_F && !event->isAutoRepeat()) {
-        m_particles.launchFirework(glm::vec3(0.f));
+        m_particles.launchFirework(launchPos);
     }
     if (event->key() == Qt::Key_B && !event->isAutoRepeat()) {
-        m_particles.launchBigFirework(glm::vec3(0.f));
+        m_particles.launchBigFirework(launchPos);
     }
     // ---------- end Particle Systems ----------
 }
@@ -1445,8 +1585,8 @@ GLuint Realtime::loadTexture(const std::string &filename) {
 
 // CANT SEE ITS TOO FIGGY BRYCE
 
-void Realtime::setFogUniforms() {
-    glUniform1i(glGetUniformLocation(m_postShader, "fogEnabled"), settings.fogEnabled);
+void Realtime::setFogUniforms(bool enabled) {
+    glUniform1i(glGetUniformLocation(m_postShader, "fogEnabled"), enabled);
     glUniform3fv(glGetUniformLocation(m_postShader, "fogColor"), 1, settings.fogColor);
     glUniform1i(glGetUniformLocation(m_postShader, "fogMode"), settings.fogMode);
     glUniform1f(glGetUniformLocation(m_postShader, "fogStart"), settings.fogStart);
@@ -1460,6 +1600,15 @@ void Realtime::setFogUniforms() {
 // shadowLightIndex still points at the right light).
 void Realtime::uploadFireworkLights() {
     int count = std::min(int(m_renderData.lights.size()), kMaxLights);
+    // Debug
+    auto fireworkLights = m_particles.getLights();
+
+    if (!fireworkLights.empty()) {
+        std::cout << "Scene lights: " << count
+                  << " Firework lights: " << fireworkLights.size()
+                  << std::endl;
+    }
+
     if (settings.particlesEnabled) {
         for (const SceneLightData &light : m_particles.getLights()) {
             if (count >= kMaxLights) break;

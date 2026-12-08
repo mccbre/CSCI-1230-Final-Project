@@ -835,7 +835,7 @@ bool ScenefileReader::parseGroups(const QJsonValue &groups, SceneNode *parent) {
 bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
     QStringList requiredFields = {"type"};
     QStringList optionalFields = {
-        "meshFile", "ambient", "diffuse", "specular", "reflective", "transparent", "shininess", "ior",
+        "meshFile", "ambient", "diffuse", "specular", "emissive", "reflective", "transparent", "shininess", "ior",
         "blend", "textureFile", "textureU", "textureV", "bumpMapFile", "bumpMapU", "bumpMapV",
         "species", "seed", "fruit", "shape", "iterations",
         "textureScroll"};   // McCormick (plants) + Bryce (scroll)
@@ -1004,7 +1004,28 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
             mat.cSpecular[i] = specularArray[i].toDouble();
         }
     }
+    if (prim.contains("emissive")) {
+        if (!prim["emissive"].isArray()) {
+            std::cout << "primitive emissive must be of type array" << std::endl;
+            return false;
+        }
 
+        QJsonArray emissiveArray = prim["emissive"].toArray();
+
+        if (emissiveArray.size() != 3) {
+            std::cout << "primitive emissive array must be of size 3" << std::endl;
+            return false;
+        }
+
+        for (int i = 0; i < 3; i++) {
+            if (!emissiveArray[i].isDouble()) {
+                std::cout << "primitive emissive must contain floating-point values" << std::endl;
+                return false;
+            }
+
+            mat.cEmissive[i] = emissiveArray[i].toDouble();
+        }
+    }
     if (prim.contains("reflective")) {
         if (!prim["reflective"].isArray()) {
             std::cout << "primitive reflective must be of type array" << std::endl;

@@ -29,7 +29,7 @@ out vec4 fragColor;
 void main() {
     // hidden behind something in the scene
     vec2 screenUV = (gl_FragCoord.xy - viewportRect.xy) / viewportRect.zw;
-    if (gl_FragCoord.z > texture(sceneDepth, screenUV).r) discard;
+    // if (gl_FragCoord.z > texture(sceneDepth, screenUV).r) discard;
 
     // glow is brighter in the middle
     float glow = max(0.0, 1.0 - length(uv));
@@ -37,5 +37,14 @@ void main() {
 
     // additive blending
     float f = fogEnabled ? fogFactor(viewDepth) : 1.0;
-    fragColor = vec4(particleColor.rgb, particleColor.a * glow * f);
+    // fragColor = vec4(particleColor.rgb, particleColor.a * glow * f);
+    // HDR emission
+    float emissionStrength = 6.0;
+    vec3 emission = particleColor.rgb * emissionStrength;
+
+    fragColor = vec4(
+        emission,
+        particleColor.a * glow * f
+    );
+    // fragColor = vec4(1.0, 0.0, 0.0, 1.0);
 }
