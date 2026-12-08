@@ -36,6 +36,9 @@ struct Settings {
     bool normalMapping = true;
     bool instancing = true;
     bool lsystemTrees = true;
+
+    // Ya-Chi
+    bool enablePostProcess = false; // Post Processing
 };
 
 

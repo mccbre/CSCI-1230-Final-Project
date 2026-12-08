@@ -86,13 +86,20 @@ private:
         GLuint depthTex = 0;      // Depth Buffers: sampleable depth
         int width = 0, height = 0;
     };
-    void createSceneFBO(int width, int height);
-    void destroySceneFBO();
+    GLuint createColorTexture(int width, int height);
+    void createFBO(SceneFBO &target, int width, int height, bool hasDepth);
+    void destroyFBO(SceneFBO &target);
+    SceneFBO &getNextPostProcessFBO(GLuint inputTexture);
     void createFullscreenQuad();
+
     void renderScenePass();
-    void renderCompositePass();
+    void beginPostProcessPass(GLuint shader, GLuint colorTex, GLuint depthTex, GLuint outputFBO, int width, int height, int x = 0, int y = 0);
+    void renderCompositePass(GLuint colorTex, GLuint outputFBO, int width, int height, int x, int y);
+    void endPostProcessPass();
 
     SceneFBO m_sceneFBO;
+    SceneFBO m_postProcessFBOs[2]; // one to read, one to write
+
     GLuint m_postShader = 0;
     GLuint m_quadVAO = 0, m_quadVBO = 0;
 

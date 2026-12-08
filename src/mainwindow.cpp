@@ -200,6 +200,9 @@ void MainWindow::initialize() {
     depthView->setText(QStringLiteral("Depth Buffer View"));
     vLayout->addWidget(final_label);
     vLayout->addWidget(depthView);
+    postProcessView = new QCheckBox();
+    postProcessView->setText(QStringLiteral("Post Processing View"));
+    vLayout->addWidget(postProcessView);
 
     shadowsBox = new QCheckBox("Shadow Mapping");
     shadowResBox = new QComboBox();
@@ -434,6 +437,7 @@ void MainWindow::onExtraCredit4() {
 
 void MainWindow::connectFinalProject() {
     connect(depthView, &QCheckBox::clicked, this, &MainWindow::onDepthView);
+    connect(postProcessView, &QCheckBox::clicked, this, &MainWindow::onPostProcessView);
 
     auto changed = [this] { realtime->settingsChanged(); };
     connect(shadowsBox, &QCheckBox::clicked, this, [=](bool on) { settings.shadowsEnabled = on; changed(); });
@@ -449,5 +453,9 @@ void MainWindow::connectFinalProject() {
 
 void MainWindow::onDepthView() {
     settings.showDepth = depthView->isChecked();
+    realtime->settingsChanged();
+}
+void MainWindow::onPostProcessView(){
+    settings.enablePostProcess = postProcessView->isChecked();
     realtime->settingsChanged();
 }
