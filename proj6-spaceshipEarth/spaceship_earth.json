@@ -1,0 +1,342 @@
+{
+    "name": "root",
+    "globalData": {
+        "ambientCoeff": 0.5,
+        "diffuseCoeff": 0.8,
+        "specularCoeff": 0.6,
+        "transparentCoeff": 0
+    },
+
+    "cameraData": {
+        "position": [0, 15, 82],
+        "up": [0, 1, 0],
+        "focus": [0, 17, 0],
+        "heightAngle": 45
+    },
+    "groups" : [
+        {
+    
+            "lights": [
+              { "type": "directional", "color": [0.60, 0.64, 0.78], "direction": [-1.0, -1.2, -0.6] },
+              { "type": "directional", "color": [0.18, 0.20, 0.28], "direction": [0.0, -1.0, 0.3] },
+              { "type": "directional", "color": [0.12, 0.11, 0.12], "direction": [0.3, 1.0, 0.2] }
+            ]
+        },
+        {
+            "translate": [0, 23, 0],
+            "groups": [
+                {
+                    "scale": [38, 38, 38],
+                    "primitives": [
+                        {
+                            "type": "geodesic",
+                            "ambient": [0.30, 0.32, 0.36],
+                            "diffuse": [0.60, 0.63, 0.68],
+                            "specular": [0.70, 0.70, 0.70],
+                            "shininess": 30
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "scale": [1.5, 1.5, 1.5],
+            "groups": [
+        
+            {
+            "rotate": [0, 1, 0, 90],
+            "groups": [
+                { "translate": [9, 4.5, 2.25], "groups": [{ "rotate": [1, 0, 0, -15.5], "groups": [{ "rotate": [0, 0, 1, 23.2], "groups": [{
+                    "scale": [2.4, 10.2, 1.6],
+                    "primitives": [{ "type": "cube", "ambient": [0.6, 0.6, 0.65], "diffuse": [0.72, 0.72, 0.75], "specular": [0.25, 0.25, 0.25], "shininess": 12 }]
+                }]}]}]},
+                { "translate": [9, 4.5, -2.25], "groups": [{ "rotate": [1, 0, 0, 15.5], "groups": [{ "rotate": [0, 0, 1, 23.2], "groups": [{
+                    "scale": [2.4, 10.2, 1.6],
+                    "primitives": [{ "type": "cube", "ambient": [0.6, 0.6, 0.65], "diffuse": [0.72, 0.72, 0.75], "specular": [0.25, 0.25, 0.25], "shininess": 12 }]
+                }]}]}]}
+            ]
+            },
+            {
+            "rotate": [0, 1, 0, 210],
+            "groups": [
+                { "translate": [9, 4.5, 2.25], "groups": [{ "rotate": [1, 0, 0, -15.5], "groups": [{ "rotate": [0, 0, 1, 23.2], "groups": [{
+                    "scale": [2.4, 10.2, 1.6],
+                    "primitives": [{ "type": "cube", "ambient": [0.6, 0.6, 0.65], "diffuse": [0.72, 0.72, 0.75], "specular": [0.25, 0.25, 0.25], "shininess": 12 }]
+                }]}]}]},
+                { "translate": [9, 4.5, -2.25], "groups": [{ "rotate": [1, 0, 0, 15.5], "groups": [{ "rotate": [0, 0, 1, 23.2], "groups": [{
+                    "scale": [2.4, 10.2, 1.6],
+                    "primitives": [{ "type": "cube", "ambient": [0.6, 0.6, 0.65], "diffuse": [0.72, 0.72, 0.75], "specular": [0.25, 0.25, 0.25], "shininess": 12 }]
+                }]}]}]}
+            ]
+            },
+            {
+            "rotate": [0, 1, 0, 330],
+            "groups": [
+                { "translate": [9, 4.5, 2.25], "groups": [{ "rotate": [1, 0, 0, -15.5], "groups": [{ "rotate": [0, 0, 1, 23.2], "groups": [{
+                    "scale": [2.4, 10.2, 1.6],
+                    "primitives": [{ "type": "cube", "ambient": [0.6, 0.6, 0.65], "diffuse": [0.72, 0.72, 0.75], "specular": [0.25, 0.25, 0.25], "shininess": 12 }]
+                }]}]}]},
+                { "translate": [9, 4.5, -2.25], "groups": [{ "rotate": [1, 0, 0, 15.5], "groups": [{ "rotate": [0, 0, 1, 23.2], "groups": [{
+                    "scale": [2.4, 10.2, 1.6],
+                    "primitives": [{ "type": "cube", "ambient": [0.6, 0.6, 0.65], "diffuse": [0.72, 0.72, 0.75], "specular": [0.25, 0.25, 0.25], "shininess": 12 }]
+                }]}]}]}
+            ]
+            }
+            ]
+        },
+        {
+            "translate": [0, -0.1, 0],
+            "groups": [
+            {
+                "scale": [2400, 0.2, 2400],
+                "primitives": [
+                    { "type": "cube", "ambient": [0.36, 0.25, 0.22], "diffuse": [0.72, 0.50, 0.44], "specular": [0.05, 0.05, 0.05], "shininess": 4 }
+                ]
+            }
+            ]
+        },
+        {
+            "translate": [0, 0.02, 60],
+            "groups": [
+            {
+                "scale": [52, 0.1, 52],
+                "primitives": [
+                    { "type": "lagoon", "ambient": [0.02, 0.06, 0.12], "diffuse": [0.05, 0.15, 0.3], "specular": [0.9, 0.9, 0.9], "shininess": 80 }
+                ]
+            }
+            ]
+        },
+        {
+            "translate": [0, 0.7, 32], "rotate": [1, 0, 0, -30], 
+            "groups": [
+                {
+                    "rotate": [0, 0, 1, -8],
+                    "groups": [
+                        { "translate": [0, -1.5, 0.5], "scale": [2, 9.5, 1.18],
+                        "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 31 }] },
+                        { "translate": [0, 7, 0.5], "scale": [2, 2, 2],
+                        "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 32 }] },
+                        { "translate": [2.16, 6, -0.3], "rotate": [0, 0, 1, 30],
+                        "groups": [{ "rotate": [1, 0, 0, 90], "scale": [7.5, 0.92, 5.5],
+                                    "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 33, "fruit": true }] }] },
+                        { "translate": [-2.16, 6, -0.3], "rotate": [0, 0, 1, -30],
+                        "groups": [{ "rotate": [1, 0, 0, 90], "scale": [7.5, 0.92, 5.5],
+                                    "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 34, "fruit": true }] }] },
+                        { "translate": [2.16, 6.1, -1.5], "rotate": [0, 0, 1, 30],
+                        "groups": [{ "rotate": [1, 0, 0, 90], "scale": [11, 2, 7.5],
+                                    "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 35, "fruit": false }] }] },
+                        { "translate": [-2.16, 6.1, -1.5], "rotate": [0, 0, 1, -30],
+                        "groups": [{ "rotate": [1, 0, 0, 90], "scale": [11, 2, 7.5],
+                                    "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 36, "fruit": false }] }] },
+                        { "translate": [2, 2.5, -1.5], "rotate": [0, 0, 1, -45],
+                        "groups": [{ "rotate": [1, 0, 0, 90], "scale": [8, 2, 5],
+                                    "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 37, "fruit": false }] }] },
+                        { "translate": [-2, 2.5, -1.5], "rotate": [0, 0, 1, 45],
+                        "groups": [{ "rotate": [1, 0, 0, 90],"scale": [8, 2, 5],
+                                    "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 38, "fruit": false }] }] },
+                        { "translate": [2, 2.5, -0.3], "rotate": [0, 0, 1, -45],
+                        "groups": [{ "rotate": [1, 0, 0, 90], "scale": [5, 0.92, 3],
+                                    "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 39, "fruit": true }] }] },
+                        { "translate": [-2, 2.5, -0.3], "rotate": [0, 0, 1, 45],
+                        "groups": [{ "rotate": [1, 0, 0, 90],"scale": [5, 0.92, 3],
+                                    "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 40, "fruit": true }] }] }
+                    ]
+                }
+            ]
+        }, 
+        {
+            "translate": [12, 0, 35],
+            "rotate": [0, 1, 0, -20],
+            "groups": [
+                { "translate": [0, 2.9, -0.4], "scale": [0.3, 5.8, 0.3],
+                  "primitives": [{ "type": "cylinder", "ambient": [0.06, 0.14, 0.05], "diffuse": [0.20, 0.42, 0.15], "specular": [0.05, 0.05, 0.05], "shininess": 5}] },
+                { "translate": [0, 4, 0], "scale": [3, 3, 3],
+                 "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 41 }] },
+                { "translate": [2.3, 5.8, -0.2], "rotate": [0, 0, 1, 0], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient": [0.4, 0.26, 0.04], "diffuse": [1.0, 0.65, 0.10], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [1.86, 7.15, -0.2], "rotate": [0, 0, 1, 36], "scale": [3, 1.2, 0.3], "primitives" : [{ "type": "sphere", "ambient": [0.4, 0.26, 0.04], "diffuse": [1.0, 0.65, 0.10], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [0.71, 7.99, -0.2], "rotate": [0, 0, 1, 72], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient": [0.4, 0.26, 0.04], "diffuse": [1.0, 0.65, 0.10], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [-0.71, 7.99, -0.2], "rotate": [0, 0, 1, 108], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient" : [0.4, 0.26, 0.04], "diffuse": [1.0, 0.65, 0.10], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [-1.86, 7.15, -0.2], "rotate": [0, 0, 1, 144], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient": [0.4, 0.26, 0.04], "diffuse": [1.0, 0.65, 0.10], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [-2.3, 5.8, -0.2], "rotate": [0, 0, 1, 180], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient": [0.4, 0.26, 0.04], "diffuse": [1.0, 0.65, 0.10], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [-1.86, 4.45, -0.2], "rotate": [0, 0, 1, 216], "scale" : [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient" :[0.4, 0.26, 0.04], "diffuse": [1.0, 0.65, 0.10], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                {"translate": [-0.71, 3.61, -0.2], "rotate": [0, 0, 1, 252], "scale" : [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient": [0.4, 0.26, 0.04], "diffuse": [1.0, 0.65, 0.10], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                {"translate": [0.71, 3.61, -0.2], "rotate": [0, 0, 1, 288], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient" : [0.4, 0.26, 0.04], "diffuse": [1.0, 0.65, 0.10], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                {"translate": [1.86, 4.45, -0.2], "rotate": [0, 0, 1, 324], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient" : [0.4, 0.26, 0.04], "diffuse": [1.0, 0.65, 0.10], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] }
+            ]
+        },
+        {
+            "translate": [-12, 0, 35],
+            "rotate": [0, 1, 0, 20],
+            "groups": [
+                { "translate": [0, 2.9, -0.4], "scale": [0.3, 5.8, 0.3],
+                  "primitives": [{ "type": "cylinder", "ambient": [0.06, 0.14, 0.05], "diffuse": [0.20, 0.42, 0.15], "specular": [0.05, 0.05, 0.05], "shininess": 5}] },
+                { "translate": [0, 4, 0], "scale": [3, 3, 3],
+                 "primitives": [{ "type": "plant", "species": "topiary", "shape": "ball", "seed": 41 }] },
+                { "translate": [2.3, 5.8, -0.2], "rotate": [0, 0, 1, 0], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient": [0.3, 0.24, 0.40], "diffuse": [0.78, 0.62, 0.95], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [1.86, 7.15, -0.2], "rotate": [0, 0, 1, 36], "scale": [3, 1.2, 0.3], "primitives" : [{ "type": "sphere", "ambient": [0.3, 0.24, 0.40], "diffuse": [0.78, 0.62, 0.95], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [0.71, 7.99, -0.2], "rotate": [0, 0, 1, 72], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient": [0.3, 0.24, 0.40], "diffuse": [0.78, 0.62, 0.95], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [-0.71, 7.99, -0.2], "rotate": [0, 0, 1, 108], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient" : [0.3, 0.24, 0.40], "diffuse": [0.78, 0.62, 0.95], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [-1.86, 7.15, -0.2], "rotate": [0, 0, 1, 144], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient": [0.3, 0.24, 0.40], "diffuse": [0.78, 0.62, 0.95], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [-2.3, 5.8, -0.2], "rotate": [0, 0, 1, 180], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient": [0.3, 0.24, 0.40], "diffuse": [0.78, 0.62, 0.95], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                { "translate": [-1.86, 4.45, -0.2], "rotate": [0, 0, 1, 216], "scale" : [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient" :[0.3, 0.24, 0.40], "diffuse": [0.78, 0.62, 0.95], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                {"translate": [-0.71, 3.61, -0.2], "rotate": [0, 0, 1, 252], "scale" : [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient": [0.3, 0.24, 0.40], "diffuse": [0.78, 0.62, 0.95], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                {"translate": [0.71, 3.61, -0.2], "rotate": [0, 0, 1, 288], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient" : [0.3, 0.24, 0.40], "diffuse": [0.78, 0.62, 0.95], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] },
+                {"translate": [1.86, 4.45, -0.2], "rotate": [0, 0, 1, 324], "scale": [3, 1.2, 0.3], "primitives": [{ "type": "sphere", "ambient" : [0.3, 0.24, 0.40], "diffuse": [0.78, 0.62, 0.95], "specular": [0.2, 0.2, 0.2], "shininess": 10 }] }
+            ]
+        },
+        {
+            "groups": [
+                {"translate": [25.9524, 0, 26.7547], "rotate": [0, 1, 0, 125.996], "scale": [23.7648, 23.7648, 23.7648], "primitives": [{ "type": "plant", "species": "tree", "seed": 1, "fruit": false }] },
+                {"translate": [21.2829, 0, 22.3455], "rotate": [0, 1, 0, -116.638], "scale": [4.26094, 4.26094, 4.26094], "primitives": [{ "type": "plant", "species": "shrub", "seed": 2, "fruit": true }] },
+                {"translate": [36.5681, 0, 23.2484], "rotate": [0, 1, 0, 98.101], "scale": [25.0459, 25.0459, 25.0459], "primitives": [{ "type": "plant", "species": "tree", "seed": 3, "fruit": true }] },
+                {"translate": [39.7839, 0, 4.37258], "rotate": [0, 1, 0, 87.6742], "scale": [31.3122, 31.3122, 31.3122], "primitives": [{ "type": "plant", "species": "palm", "seed": 4, "fruit": true }] },
+                {"translate": [42.8443, 0, -4.54411], "rotate": [0, 1, 0, 127.959], "scale": [22.1151, 22.1151, 22.1151], "primitives": [{ "type": "plant", "species": "tree", "seed": 5, "fruit": false }] },
+                {"translate": [35.5986, 0, -18.6565], "rotate": [0, 1, 0, 173.53], "scale": [21.7739, 21.7739, 21.7739], "primitives": [{ "type": "plant", "species": "tree", "seed": 6, "fruit": false }] },
+                {"translate": [25.7826, 0, -29.1727], "rotate": [0, 1, 0, 118.652], "scale": [25.0227, 25.0227, 25.0227], "primitives": [{ "type": "plant", "species": "tree", "seed": 7, "fruit": false }] },
+                {"translate": [29.262, 0, -25.7641], "rotate": [0, 1, 0, 29.7527], "scale": [3.71055, 3.71055, 3.71055], "primitives": [{ "type": "plant", "species": "shrub", "seed": 8, "fruit": false }] },
+                {"translate": [13.0565, 0, -41.2483], "rotate": [0, 1, 0, -172.54], "scale": [22.7925, 22.7925, 22.7925], "primitives": [{ "type": "plant", "species": "tree", "seed": 9, "fruit": false }] },
+                {"translate": [-0.606225, 0, -37.2701], "rotate": [0, 1, 0, -91.9335], "scale": [22.0473, 22.0473, 22.0473], "primitives": [{ "type": "plant", "species": "tree", "seed": 10, "fruit": false }] },
+                {"translate": [-10.6631, 0, -35.6814], "rotate": [0, 1, 0, 88.328], "scale": [23.347, 23.347, 23.347], "primitives": [{ "type": "plant", "species": "tree", "seed": 11, "fruit": false }] },
+                {"translate": [-22.6963, 0, -31.1027], "rotate": [0, 1, 0, -173.468], "scale": [24.195, 24.195, 24.195], "primitives": [{ "type": "plant", "species": "tree", "seed": 12, "fruit": true }] },
+                {"translate": [-38.156, 0, -20.4977], "rotate": [0, 1, 0, 170.819], "scale": [22.6745, 22.6745, 22.6745], "primitives": [{ "type": "plant", "species": "tree", "seed": 13, "fruit": true }] },
+                {"translate": [-43.5486, 0, -4.78887], "rotate": [0, 1, 0, -163.639], "scale": [22.0387, 22.0387, 22.0387], "primitives": [{ "type": "plant", "species": "tree", "seed": 14, "fruit": false }] },
+                {"translate": [-41.1628, 0, 6.8417], "rotate": [0, 1, 0, 58.695], "scale": [22.2077, 22.2077, 22.2077], "primitives": [{ "type": "plant", "species": "tree", "seed": 15, "fruit": true }] },
+                {"translate": [-32.0622, 0, 21.6814], "rotate": [0, 1, 0, 23.756], "scale": [24.7176, 24.7176, 24.7176], "primitives": [{ "type": "plant", "species": "tree", "seed": 16, "fruit": true }] },
+                {"translate": [-24.6505, 0, 28.822], "rotate": [0, 1, 0, 159.962], "scale": [36.4299, 36.4299, 36.4299], "primitives": [{ "type": "plant", "species": "palm", "seed": 17, "fruit": true }] },
+                {"translate": [-26.2101, 0, 27.1161], "rotate": [0, 1, 0, -105.403], "scale": [3.63264, 3.63264, 3.63264], "primitives": [{ "type": "plant", "species": "shrub", "seed": 18, "fruit": true }] },
+                {"translate": [29.3029, 0, 45.1529], "rotate": [0, 1, 0, 122.913], "scale": [22.2432, 22.2432, 22.2432], "primitives": [{ "type": "plant", "species": "tree", "seed": 19, "fruit": false }] },
+                {"translate": [40.6919, 0, 32.9764], "rotate": [0, 1, 0, -32.5877], "scale": [32.2775, 32.2775, 32.2775], "primitives": [{ "type": "plant", "species": "palm", "seed": 20, "fruit": true }] },
+                {"translate": [42.488, 0, 31.8478], "rotate": [0, 1, 0, -19.3687], "scale": [4.94829, 4.94829, 4.94829], "primitives": [{ "type": "plant", "species": "shrub", "seed": 21, "fruit": false }] },
+                {"translate": [47.5424, 0, 26.9026], "rotate": [0, 1, 0, 13.9023], "scale": [26.4158, 26.4158, 26.4158], "primitives": [{ "type": "plant", "species": "tree", "seed": 22, "fruit": false }] },
+                {"translate": [54.3394, 0, 9.54608], "rotate": [0, 1, 0, 164.71], "scale": [37.1451, 37.1451, 37.1451], "primitives": [{ "type": "plant", "species": "palm", "seed": 23, "fruit": true }] },
+                {"translate": [56.6335, 0, 0.0699134], "rotate": [0, 1, 0, -88.721], "scale": [26.9459, 26.9459, 26.9459], "primitives": [{ "type": "plant", "species": "tree", "seed": 24, "fruit": true }] },
+                {"translate": [54.7859, 0, -15.6203], "rotate": [0, 1, 0, 91.8206], "scale": [25.8785, 25.8785, 25.8785], "primitives": [{ "type": "plant", "species": "tree", "seed": 25, "fruit": false }] },
+                {"translate": [55.9929, 0, -16.23], "rotate": [0, 1, 0, -146.441], "scale": [5.47019, 5.47019, 5.47019], "primitives": [{ "type": "plant", "species": "shrub", "seed": 26, "fruit": false }] },
+                {"translate": [48.988, 0, -23.8253], "rotate": [0, 1, 0, -10.8587], "scale": [26.3507, 26.3507, 26.3507], "primitives": [{ "type": "plant", "species": "tree", "seed": 27, "fruit": false }] },
+                {"translate": [41.1229, 0, -38.5148], "rotate": [0, 1, 0, -50.9552], "scale": [25.5218, 25.5218, 25.5218], "primitives": [{ "type": "plant", "species": "tree", "seed": 28, "fruit": false }] },
+                {"translate": [41.3432, 0, -43.0579], "rotate": [0, 1, 0, -146.049], "scale": [3.68657, 3.68657, 3.68657], "primitives": [{ "type": "plant", "species": "shrub", "seed": 29, "fruit": false }] },
+                {"translate": [32.7036, 0, -48.1857], "rotate": [0, 1, 0, 154.59], "scale": [22.0383, 22.0383, 22.0383], "primitives": [{ "type": "plant", "species": "tree", "seed": 30, "fruit": true }] },
+                {"translate": [18.1094, 0, -53.2576], "rotate": [0, 1, 0, -146.888], "scale": [24.9575, 24.9575, 24.9575], "primitives": [{ "type": "plant", "species": "tree", "seed": 31, "fruit": false }] },
+                {"translate": [16.2637, 0, -50.4369], "rotate": [0, 1, 0, 58.3421], "scale": [5.15696, 5.15696, 5.15696], "primitives": [{ "type": "plant", "species": "shrub", "seed": 32, "fruit": false }] },
+                {"translate": [5.9574, 0, -51.9393], "rotate": [0, 1, 0, -69.4568], "scale": [23.0426, 23.0426, 23.0426], "primitives": [{ "type": "plant", "species": "tree", "seed": 33, "fruit": false }] },
+                {"translate": [-3.40295, 0, -57.3749], "rotate": [0, 1, 0, -157.694], "scale": [23.2461, 23.2461, 23.2461], "primitives": [{ "type": "plant", "species": "tree", "seed": 34, "fruit": true }] },
+                {"translate": [-22.3601, 0, -47.9757], "rotate": [0, 1, 0, 166.138], "scale": [24.9174, 24.9174, 24.9174], "primitives": [{ "type": "plant", "species": "tree", "seed": 35, "fruit": false }] },
+                {"translate": [-28.358, 0, -47.7091], "rotate": [0, 1, 0, -88.846], "scale": [22.397, 22.397, 22.397], "primitives": [{ "type": "plant", "species": "tree", "seed": 36, "fruit": false }] },
+                {"translate": [-28.897, 0, -49.9912], "rotate": [0, 1, 0, 112.991], "scale": [4.6728, 4.6728, 4.6728], "primitives": [{ "type": "plant", "species": "shrub", "seed": 37, "fruit": false }] },
+                {"translate": [-40.7913, 0, -35.2139], "rotate": [0, 1, 0, 140.461], "scale": [32.8587, 32.8587, 32.8587], "primitives": [{ "type": "plant", "species": "palm", "seed": 38, "fruit": true }] },
+                {"translate": [-47.3035, 0, -21.7662], "rotate": [0, 1, 0, -177.129], "scale": [36.4164, 36.4164, 36.4164], "primitives": [{ "type": "plant", "species": "palm", "seed": 39, "fruit": true }] },
+                {"translate": [-52.9389, 0, -17.3105], "rotate": [0, 1, 0, 89.6973], "scale": [27.5045, 27.5045, 27.5045], "primitives": [{ "type": "plant", "species": "tree", "seed": 40, "fruit": false }] },
+                {"translate": [-54.4257, 0, 2.63538], "rotate": [0, 1, 0, -108.403], "scale": [23.8474, 23.8474, 23.8474], "primitives": [{ "type": "plant", "species": "tree", "seed": 41, "fruit": false }] },
+                {"translate": [-50.5553, 0, 10.4091], "rotate": [0, 1, 0, -18.2915], "scale": [24.6793, 24.6793, 24.6793], "primitives": [{ "type": "plant", "species": "tree", "seed": 42, "fruit": false }] },
+                {"translate": [-50.2045, 0, 24.8249], "rotate": [0, 1, 0, 66.6272], "scale": [26.5801, 26.5801, 26.5801], "primitives": [{ "type": "plant", "species": "tree", "seed": 43, "fruit": false }] },
+                {"translate": [-48.792, 0, 23.1369], "rotate": [0, 1, 0, -17.7392], "scale": [4.9888, 4.9888, 4.9888], "primitives": [{ "type": "plant", "species": "shrub", "seed": 44, "fruit": true }] },
+                {"translate": [-40.3507, 0, 41.391], "rotate": [0, 1, 0, -42.6132], "scale": [34.0623, 34.0623, 34.0623], "primitives": [{ "type": "plant", "species": "palm", "seed": 45, "fruit": true }] },
+                {"translate": [-42.4418, 0, 43.2771], "rotate": [0, 1, 0, -112.359], "scale": [4.84781, 4.84781, 4.84781], "primitives": [{ "type": "plant", "species": "shrub", "seed": 46, "fruit": false }] },
+                {"translate": [-29.7945, 0, 45.9831], "rotate": [0, 1, 0, -109.912], "scale": [22.5303, 22.5303, 22.5303], "primitives": [{ "type": "plant", "species": "tree", "seed": 47, "fruit": false }] },
+                {"translate": [-32.7817, 0, 42.3052], "rotate": [0, 1, 0, -174.782], "scale": [4.77144, 4.77144, 4.77144], "primitives": [{ "type": "plant", "species": "shrub", "seed": 48, "fruit": true }] },
+                {"translate": [26.9351, 0, 63.8178], "rotate": [0, 1, 0, 45.3715], "scale": [31.4363, 31.4363, 31.4363], "primitives": [{ "type": "plant", "species": "palm", "seed": 50, "fruit": true }] },
+                {"translate": [40.2863, 0, 59.0601], "rotate": [0, 1, 0, 26.5317], "scale": [22.4964, 22.4964, 22.4964], "primitives": [{ "type": "plant", "species": "tree", "seed": 51, "fruit": true }] },
+                {"translate": [45.6135, 0, 56.0204], "rotate": [0, 1, 0, -139.496], "scale": [22.2192, 22.2192, 22.2192], "primitives": [{ "type": "plant", "species": "tree", "seed": 52, "fruit": false }] },
+                {"translate": [55.1638, 0, 37.8999], "rotate": [0, 1, 0, -164.998], "scale": [33.8715, 33.8715, 33.8715], "primitives": [{ "type": "plant", "species": "palm", "seed": 53, "fruit": true }] },
+                {"translate": [57.2126, 0, 35.9013], "rotate": [0, 1, 0, 25.1743], "scale": [4.64032, 4.64032, 4.64032], "primitives": [{ "type": "plant", "species": "shrub", "seed": 54, "fruit": true }] },
+                {"translate": [63.3541, 0, 27.9322], "rotate": [0, 1, 0, 7.33537], "scale": [24.4623, 24.4623, 24.4623], "primitives": [{ "type": "plant", "species": "tree", "seed": 55, "fruit": true }] },
+                {"translate": [62.6676, 0, 26.582], "rotate": [0, 1, 0, -49.5003], "scale": [4.75869, 4.75869, 4.75869], "primitives": [{ "type": "plant", "species": "shrub", "seed": 56, "fruit": true }] },
+                {"translate": [67.5777, 0, 15.4454], "rotate": [0, 1, 0, -124.607], "scale": [24.1163, 24.1163, 24.1163], "primitives": [{ "type": "plant", "species": "tree", "seed": 57, "fruit": true }] },
+                {"translate": [68.9482, 0, 3.11476], "rotate": [0, 1, 0, -76.2314], "scale": [26.9683, 26.9683, 26.9683], "primitives": [{ "type": "plant", "species": "tree", "seed": 58, "fruit": true }] },
+                {"translate": [67.1573, 0, 1.3357], "rotate": [0, 1, 0, -147.911], "scale": [5.48268, 5.48268, 5.48268], "primitives": [{ "type": "plant", "species": "shrub", "seed": 59, "fruit": false }] },
+                {"translate": [72.3264, 0, -1.26034], "rotate": [0, 1, 0, -57.3058], "scale": [27.36, 27.36, 27.36], "primitives": [{ "type": "plant", "species": "tree", "seed": 60, "fruit": false }] },
+                {"translate": [63.5492, 0, -22.7435], "rotate": [0, 1, 0, 17.4975], "scale": [26.6993, 26.6993, 26.6993], "primitives": [{ "type": "plant", "species": "tree", "seed": 61, "fruit": false }] },
+                {"translate": [59.0953, 0, -21.8305], "rotate": [0, 1, 0, -107.267], "scale": [5.33641, 5.33641, 5.33641], "primitives": [{ "type": "plant", "species": "shrub", "seed": 62, "fruit": false }] },
+                {"translate": [61.8599, 0, -33.6431], "rotate": [0, 1, 0, 74.034], "scale": [25.6156, 25.6156, 25.6156], "primitives": [{ "type": "plant", "species": "tree", "seed": 63, "fruit": true }] },
+                {"translate": [52.2587, 0, -42.21], "rotate": [0, 1, 0, 172.448], "scale": [30.1975, 30.1975, 30.1975], "primitives": [{ "type": "plant", "species": "palm", "seed": 64, "fruit": true }] },
+                {"translate": [50.1507, 0, -49.729], "rotate": [0, 1, 0, 130.306], "scale": [26.0926, 26.0926, 26.0926], "primitives": [{ "type": "plant", "species": "tree", "seed": 65, "fruit": true }] },
+                {"translate": [53.6024, 0, -53.8374], "rotate": [0, 1, 0, -44.9945], "scale": [4.88462, 4.88462, 4.88462], "primitives": [{ "type": "plant", "species": "shrub", "seed": 66, "fruit": false }] },
+                {"translate": [37.6896, 0, -55.677], "rotate": [0, 1, 0, 84.8845], "scale": [23.4909, 23.4909, 23.4909], "primitives": [{ "type": "plant", "species": "tree", "seed": 67, "fruit": false }] },
+                {"translate": [35.3772, 0, -58.2167], "rotate": [0, 1, 0, -59.385], "scale": [4.96551, 4.96551, 4.96551], "primitives": [{ "type": "plant", "species": "shrub", "seed": 68, "fruit": true }] },
+                {"translate": [26.0067, 0, -60.6645], "rotate": [0, 1, 0, -24.0675], "scale": [26.7826, 26.7826, 26.7826], "primitives": [{ "type": "plant", "species": "tree", "seed": 69, "fruit": false }] },
+                {"translate": [28.4904, 0, -65.3504], "rotate": [0, 1, 0, 134.782], "scale": [5.05383, 5.05383, 5.05383], "primitives": [{ "type": "plant", "species": "shrub", "seed": 70, "fruit": false }] },
+                {"translate": [8.8323, 0, -71.7937], "rotate": [0, 1, 0, 141.191], "scale": [25.0227, 25.0227, 25.0227], "primitives": [{ "type": "plant", "species": "tree", "seed": 71, "fruit": false }] },
+                {"translate": [9.58343, 0, -69.501], "rotate": [0, 1, 0, -60.6465], "scale": [4.33961, 4.33961, 4.33961], "primitives": [{ "type": "plant", "species": "shrub", "seed": 72, "fruit": true }] },
+                {"translate": [4.29577, 0, -72.6601], "rotate": [0, 1, 0, -97.9972], "scale": [33.1793, 33.1793, 33.1793], "primitives": [{ "type": "plant", "species": "palm", "seed": 73, "fruit": true }] },
+                {"translate": [-11.4107, 0, -68.1616], "rotate": [0, 1, 0, -129.04], "scale": [25.7912, 25.7912, 25.7912], "primitives": [{ "type": "plant", "species": "tree", "seed": 74, "fruit": false }] },
+                {"translate": [-22.4268, 0, -66.4643], "rotate": [0, 1, 0, 139.788], "scale": [26.3279, 26.3279, 26.3279], "primitives": [{ "type": "plant", "species": "tree", "seed": 75, "fruit": true }] },
+                {"translate": [-21.9248, 0, -63.2238], "rotate": [0, 1, 0, -77.3211], "scale": [4.59164, 4.59164, 4.59164], "primitives": [{ "type": "plant", "species": "shrub", "seed": 76, "fruit": false }] },
+                {"translate": [-32.7925, 0, -57.5092], "rotate": [0, 1, 0, -126.808], "scale": [27.029, 27.029, 27.029], "primitives": [{ "type": "plant", "species": "tree", "seed": 77, "fruit": true }] },
+                {"translate": [-44.2231, 0, -54.6656], "rotate": [0, 1, 0, 62.5665], "scale": [27.4425, 27.4425, 27.4425], "primitives": [{ "type": "plant", "species": "tree", "seed": 78, "fruit": true }] },
+                {"translate": [-52.8599, 0, -42.0105], "rotate": [0, 1, 0, -117.316], "scale": [26.4013, 26.4013, 26.4013], "primitives": [{ "type": "plant", "species": "tree", "seed": 79, "fruit": true }] },
+                {"translate": [-63.2205, 0, -27.5044], "rotate": [0, 1, 0, 173.211], "scale": [30.62, 30.62, 30.62], "primitives": [{ "type": "plant", "species": "palm", "seed": 80, "fruit": true }] },
+                {"translate": [-67.1096, 0, -14.5665], "rotate": [0, 1, 0, 115.73], "scale": [27.5597, 27.5597, 27.5597], "primitives": [{ "type": "plant", "species": "tree", "seed": 81, "fruit": true }] },
+                {"translate": [-72.3942, 0, -4.06253], "rotate": [0, 1, 0, -78.8397], "scale": [34.5385, 34.5385, 34.5385], "primitives": [{ "type": "plant", "species": "palm", "seed": 82, "fruit": false }] },
+                {"translate": [-68.2403, 0, -2.09035], "rotate": [0, 1, 0, -64.5704], "scale": [3.6344, 3.6344, 3.6344], "primitives": [{ "type": "plant", "species": "shrub", "seed": 83, "fruit": false }] },
+                {"translate": [-68.1985, 0, 6.71709], "rotate": [0, 1, 0, -178.439], "scale": [26.6952, 26.6952, 26.6952], "primitives": [{ "type": "plant", "species": "tree", "seed": 84, "fruit": false }] },
+                {"translate": [-66.7555, 0, 20.7151], "rotate": [0, 1, 0, 31.8392], "scale": [26.1991, 26.1991, 26.1991], "primitives": [{ "type": "plant", "species": "tree", "seed": 85, "fruit": true }] },
+                {"translate": [-65.0735, 0, 17.3229], "rotate": [0, 1, 0, -13.6714], "scale": [4.35186, 4.35186, 4.35186], "primitives": [{ "type": "plant", "species": "shrub", "seed": 86, "fruit": false }] },
+                {"translate": [-67.6441, 0, 27.7526], "rotate": [0, 1, 0, -61.9798], "scale": [30.61, 30.61, 30.61], "primitives": [{ "type": "plant", "species": "palm", "seed": 87, "fruit": true }] },
+                {"translate": [-54.2984, 0, 37.7158], "rotate": [0, 1, 0, -137.078], "scale": [24.7968, 24.7968, 24.7968], "primitives": [{ "type": "plant", "species": "tree", "seed": 88, "fruit": true }] },
+                {"translate": [-58.0009, 0, 34.8334], "rotate": [0, 1, 0, -66.8605], "scale": [4.91569, 4.91569, 4.91569], "primitives": [{ "type": "plant", "species": "shrub", "seed": 89, "fruit": false }] },
+                {"translate": [-48.4728, 0, 52.7551], "rotate": [0, 1, 0, 55.1427], "scale": [36.8646, 36.8646, 36.8646], "primitives": [{ "type": "plant", "species": "palm", "seed": 90, "fruit": true }] },
+                {"translate": [-31.8456, 0, 61.9118], "rotate": [0, 1, 0, -20.0045], "scale": [23.0486, 23.0486, 23.0486], "primitives": [{ "type": "plant", "species": "tree", "seed": 91, "fruit": false }] },
+                {"translate": [-24.5866, 0, 65.1486], "rotate": [0, 1, 0, -86.2082], "scale": [26.1128, 26.1128, 26.1128], "primitives": [{ "type": "plant", "species": "tree", "seed": 92, "fruit": true }] },
+
+                {"translate": [12.2471, 0, 25.1598], "rotate": [0, 1, 0, 89.9392], "scale": [4.74129, 4.74129, 4.74129], "primitives": [{ "type": "plant", "species": "shrub", "seed": 96, "fruit": false }] },
+                {"translate": [16.4956, 0, 22.2639], "rotate": [0, 1, 0, 61.0171], "scale": [4.34556, 4.34556, 4.34556], "primitives": [{ "type": "plant", "species": "shrub", "seed": 97, "fruit": false }] },
+                {"translate": [21.2945, 0, 17.8398], "rotate": [0, 1, 0, -160.542], "scale": [4.63814, 4.63814, 4.63814], "primitives": [{ "type": "plant", "species": "shrub", "seed": 98, "fruit": true }] },
+                {"translate": [26.0068, 0, 12.7385], "rotate": [0, 1, 0, -62.7119], "scale": [5.30035, 5.30035, 5.30035], "primitives": [{ "type": "plant", "species": "shrub", "seed": 99, "fruit": true }] },
+                {"translate": [29.24, 0, 6.96136], "rotate": [0, 1, 0, 98.5703], "scale": [4.57719, 4.57719, 4.57719], "primitives": [{ "type": "plant", "species": "shrub", "seed": 100, "fruit": true }] },
+                {"translate": [29.3428, 0, -0.532408], "rotate": [0, 1, 0, -145.863], "scale": [5.29458, 5.29458, 5.29458], "primitives": [{ "type": "plant", "species": "shrub", "seed": 101, "fruit": true }] },
+                {"translate": [28.6626, 0, -7.17844], "rotate": [0, 1, 0, -130.77], "scale": [5.44943, 5.44943, 5.44943], "primitives": [{ "type": "plant", "species": "shrub", "seed": 102, "fruit": true }] },
+                {"translate": [25.3617, 0, -12.4351], "rotate": [0, 1, 0, -42.6266], "scale": [4.93908, 4.93908, 4.93908], "primitives": [{ "type": "plant", "species": "shrub", "seed": 103, "fruit": true }] },
+                {"translate": [23.0278, 0, -16.8835], "rotate": [0, 1, 0, 165.277], "scale": [5.20016, 5.20016, 5.20016], "primitives": [{ "type": "plant", "species": "shrub", "seed": 104, "fruit": true }] },
+                {"translate": [19.0575, 0, -21.9922], "rotate": [0, 1, 0, -156.135], "scale": [3.75921, 3.75921, 3.75921], "primitives": [{ "type": "plant", "species": "shrub", "seed": 105, "fruit": false }] },
+                {"translate": [12.7127, 0, -25.8309], "rotate": [0, 1, 0, -47.4786], "scale": [3.81145, 3.81145, 3.81145], "primitives": [{ "type": "plant", "species": "shrub", "seed": 106, "fruit": false }] },
+                {"translate": [7.58554, 0, -28.3247], "rotate": [0, 1, 0, -154.686], "scale": [4.57525, 4.57525, 4.57525], "primitives": [{ "type": "plant", "species": "shrub", "seed": 107, "fruit": false }] },
+                {"translate": [0.858294, 0, -29.2622], "rotate": [0, 1, 0, 59.2821], "scale": [4.55114, 4.55114, 4.55114], "primitives": [{ "type": "plant", "species": "shrub", "seed": 108, "fruit": true }] },
+                {"translate": [-5.43937, 0, -28.5634], "rotate": [0, 1, 0, -46.9153], "scale": [4.06141, 4.06141, 4.06141], "primitives": [{ "type": "plant", "species": "shrub", "seed": 109, "fruit": false }] },
+                {"translate": [-13.0156, 0, -26.8214], "rotate": [0, 1, 0, 153.871], "scale": [4.86814, 4.86814, 4.86814], "primitives": [{ "type": "plant", "species": "shrub", "seed": 110, "fruit": false }] },
+                {"translate": [-17.0235, 0, -23.4231], "rotate": [0, 1, 0, 12.4011], "scale": [5.02618, 5.02618, 5.02618], "primitives": [{ "type": "plant", "species": "shrub", "seed": 111, "fruit": true }] },
+                {"translate": [-21.8609, 0, -17.1189], "rotate": [0, 1, 0, 93.6113], "scale": [4.43347, 4.43347, 4.43347], "primitives": [{ "type": "plant", "species": "shrub", "seed": 112, "fruit": false }] },
+                {"translate": [-28.0802, 0, -12.074], "rotate": [0, 1, 0, 102.035], "scale": [3.77595, 3.77595, 3.77595], "primitives": [{ "type": "plant", "species": "shrub", "seed": 113, "fruit": true }] },
+                {"translate": [-26.5939, 0, -6.01901], "rotate": [0, 1, 0, -101.94], "scale": [3.88392, 3.88392, 3.88392], "primitives": [{ "type": "plant", "species": "shrub", "seed": 114, "fruit": true }] },
+                {"translate": [-29.8935, 0, 1.40649], "rotate": [0, 1, 0, -45.3771], "scale": [4.47076, 4.47076, 4.47076], "primitives": [{ "type": "plant", "species": "shrub", "seed": 115, "fruit": true }] },
+                {"translate": [-27.6704, 0, 5.12386], "rotate": [0, 1, 0, 91.2281], "scale": [4.13483, 4.13483, 4.13483], "primitives": [{ "type": "plant", "species": "shrub", "seed": 116, "fruit": false }] },
+                {"translate": [-26.0603, 0, 13.5426], "rotate": [0, 1, 0, 53.3053], "scale": [5.20277, 5.20277, 5.20277], "primitives": [{ "type": "plant", "species": "shrub", "seed": 117, "fruit": false }] },
+                {"translate": [-21.4245, 0, 17.8099], "rotate": [0, 1, 0, -117.379], "scale": [5.19177, 5.19177, 5.19177], "primitives": [{ "type": "plant", "species": "shrub", "seed": 118, "fruit": true }] },
+                {"translate": [-17.9758, 0, 22.4337], "rotate": [0, 1, 0, -123.052], "scale": [4.42452, 4.42452, 4.42452], "primitives": [{ "type": "plant", "species": "shrub", "seed": 119, "fruit": false }] },
+                {"translate": [-12.1749, 0, 24.8867], "rotate": [0, 1, 0, -112.626], "scale": [5.13878, 5.13878, 5.13878], "primitives": [{ "type": "plant", "species": "shrub", "seed": 120, "fruit": true }] },
+
+                {"translate": [-51.571, 0, 34.1077], "rotate": [0, 1, 0, -154.553], "scale": [28.8039, 28.8039, 28.8039], "primitives": [{ "type": "plant", "species": "palm", "seed": 122, "fruit": true }] },
+                {"translate": [-50.5531, 0, 41.0286], "rotate": [0, 1, 0, -144.656], "scale": [30.9927, 30.9927, 30.9927], "primitives": [{ "type": "plant", "species": "palm", "seed": 123, "fruit": false }] },
+                {"translate": [-51.8452, 0, 44.6024], "rotate": [0, 1, 0, 66.4528], "scale": [28.1143, 28.1143, 28.1143], "primitives": [{ "type": "plant", "species": "palm", "seed": 124, "fruit": false }] },
+                {"translate": [-50.0104, 0, 50.8835], "rotate": [0, 1, 0, -139.643], "scale": [29.5947, 29.5947, 29.5947], "primitives": [{ "type": "plant", "species": "palm", "seed": 125, "fruit": true }] },
+                {"translate": [-50.317, 0, 53.9303], "rotate": [0, 1, 0, 131.239], "scale": [27.3994, 27.3994, 27.3994], "primitives": [{ "type": "plant", "species": "palm", "seed": 126, "fruit": true }] },
+                {"translate": [-50.7199, 0, 59.2042], "rotate": [0, 1, 0, 5.89382], "scale": [30.526, 30.526, 30.526], "primitives": [{ "type": "plant", "species": "palm", "seed": 127, "fruit": true }] },
+                {"translate": [-49.969, 0, 65.2122], "rotate": [0, 1, 0, 117.542], "scale": [26.8401, 26.8401, 26.8401], "primitives": [{ "type": "plant", "species": "palm", "seed": 128, "fruit": false }] },
+                {"translate": [-51.6674, 0, 69.4287], "rotate": [0, 1, 0, -126.88], "scale": [26.4816, 26.4816, 26.4816], "primitives": [{ "type": "plant", "species": "palm", "seed": 129, "fruit": false }] },
+                {"translate": [-60.3386, 0, 36.9906], "rotate": [0, 1, 0, -82.4908], "scale": [19.4623, 19.4623, 19.4623], "primitives": [{ "type": "plant", "species": "tree", "seed": 130, "fruit": true }] },
+                {"translate": [-62.6197, 0, 41.2776], "rotate": [0, 1, 0, 86.4216], "scale": [19.2488, 19.2488, 19.2488], "primitives": [{ "type": "plant", "species": "tree", "seed": 131, "fruit": true }] },
+                {"translate": [-61.5655, 0, 47.4387], "rotate": [0, 1, 0, 8.91577], "scale": [19.2435, 19.2435, 19.2435], "primitives": [{ "type": "plant", "species": "tree", "seed": 132, "fruit": true }] },
+                {"translate": [-62.9257, 0, 53.2551], "rotate": [0, 1, 0, 7.3352], "scale": [23.8689, 23.8689, 23.8689], "primitives": [{ "type": "plant", "species": "tree", "seed": 133, "fruit": false }] },
+                {"translate": [-61.001, 0, 56.4735], "rotate": [0, 1, 0, -171.711], "scale": [20.0811, 20.0811, 20.0811], "primitives": [{ "type": "plant", "species": "tree", "seed": 134, "fruit": false }] },
+                {"translate": [-59.5606, 0, 61.3845], "rotate": [0, 1, 0, 58.6153], "scale": [23.1893, 23.1893, 23.1893], "primitives": [{ "type": "plant", "species": "tree", "seed": 135, "fruit": false }] },
+                {"translate": [-61.426, 0, 67.2782], "rotate": [0, 1, 0, -174.989], "scale": [21.2506, 21.2506, 21.2506], "primitives": [{ "type": "plant", "species": "tree", "seed": 136, "fruit": false }] },
+                {"translate": [-62.0992, 0, 73.5205], "rotate": [0, 1, 0, 67.6935], "scale": [21.9245, 21.9245, 21.9245], "primitives": [{ "type": "plant", "species": "tree", "seed": 137, "fruit": false }] },
+                {"translate": [51.4735, 0, 35.6906], "rotate": [0, 1, 0, 16.1328], "scale": [29.5373, 29.5373, 29.5373], "primitives": [{ "type": "plant", "species": "palm", "seed": 138, "fruit": true }] },
+                {"translate": [51.627, 0, 39.0935], "rotate": [0, 1, 0, 62.1404], "scale": [25.3878, 25.3878, 25.3878], "primitives": [{ "type": "plant", "species": "palm", "seed": 139, "fruit": true }] },
+                {"translate": [48.9753, 0, 45.6765], "rotate": [0, 1, 0, 46.2611], "scale": [28.5644, 28.5644, 28.5644], "primitives": [{ "type": "plant", "species": "palm", "seed": 140, "fruit": false }] },
+                {"translate": [51.1633, 0, 49.3867], "rotate": [0, 1, 0, -46.9716], "scale": [30.5993, 30.5993, 30.5993], "primitives": [{ "type": "plant", "species": "palm", "seed": 141, "fruit": true }] },
+                {"translate": [51.5697, 0, 54.8659], "rotate": [0, 1, 0, 160.22], "scale": [26.7585, 26.7585, 26.7585], "primitives": [{ "type": "plant", "species": "palm", "seed": 142, "fruit": true }] },
+                {"translate": [50.3984, 0, 60.3831], "rotate": [0, 1, 0, 77.4316], "scale": [25.8785, 25.8785, 25.8785], "primitives": [{ "type": "plant", "species": "palm", "seed": 143, "fruit": true }] },
+                {"translate": [49.115, 0, 64.0312], "rotate": [0, 1, 0, -162.047], "scale": [25.1453, 25.1453, 25.1453], "primitives": [{ "type": "plant", "species": "palm", "seed": 144, "fruit": false }] },
+                {"translate": [51.9231, 0, 70.1502], "rotate": [0, 1, 0, 91.6898], "scale": [26.1272, 26.1272, 26.1272], "primitives": [{ "type": "plant", "species": "palm", "seed": 145, "fruit": false }] },
+                {"translate": [59.7257, 0, 38.0034], "rotate": [0, 1, 0, 158.562], "scale": [19.8541, 19.8541, 19.8541], "primitives": [{ "type": "plant", "species": "tree", "seed": 146, "fruit": false }] },
+                {"translate": [60.524, 0, 43.0341], "rotate": [0, 1, 0, 159.278], "scale": [20.2763, 20.2763, 20.2763], "primitives": [{ "type": "plant", "species": "tree", "seed": 147, "fruit": false }] },
+                {"translate": [61.093, 0, 47.8032], "rotate": [0, 1, 0, 174.131], "scale": [20.4399, 20.4399, 20.4399], "primitives": [{ "type": "plant", "species": "tree", "seed": 148, "fruit": true }] },
+                {"translate": [60.186, 0, 51.848], "rotate": [0, 1, 0, 24.6697], "scale": [21.6117, 21.6117, 21.6117], "primitives": [{ "type": "plant", "species": "tree", "seed": 149, "fruit": false }] },
+                {"translate": [62.5191, 0, 57.595], "rotate": [0, 1, 0, -58.1019], "scale": [19.8157, 19.8157, 19.8157], "primitives": [{ "type": "plant", "species": "tree", "seed": 150, "fruit": true }] },
+                {"translate": [60.7813, 0, 63.4502], "rotate": [0, 1, 0, 1.96087], "scale": [20.9815, 20.9815, 20.9815], "primitives": [{ "type": "plant", "species": "tree", "seed": 151, "fruit": true }] },
+                {"translate": [62.446, 0, 66.6735], "rotate": [0, 1, 0, -35.2565], "scale": [23.4699, 23.4699, 23.4699], "primitives": [{ "type": "plant", "species": "tree", "seed": 152, "fruit": false }] },
+                {"translate": [62.5699, 0, 71.315], "rotate": [0, 1, 0, 33.0314], "scale": [23.263, 23.263, 23.263], "primitives": [{ "type": "plant", "species": "tree", "seed": 153, "fruit": true }] }
+            ]
+        }
+    ]
+}
