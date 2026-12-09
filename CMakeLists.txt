@@ -113,6 +113,7 @@ qt6_add_resources(${PROJECT_NAME} "Resources"
         resources/shaders/bloomblur.frag
         resources/shaders/bloomdownsample.frag
         resources/shaders/bloomcombine.frag
+        resources/shaders/sky.frag
         # ---------- Particle Systems (Bryce) ----------
         resources/shaders/particle.vert
         resources/shaders/particle.frag

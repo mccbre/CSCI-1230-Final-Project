@@ -32,7 +32,8 @@ public:
 
     // epcot: drawn after the fog pass; sceneDepth (the scene FBO's depth texture) hides sparks behind objects
     void draw(const Camera &camera, GLuint sceneDepth, const ParticleFog &fog);
-
+    // Planar reflection
+    void draw(const glm::mat4 &view, const glm::mat4 &proj, GLuint sceneDepth, const ParticleFog &fog);
     void cleanup();
 
     //from creation life is borne anew!!!!

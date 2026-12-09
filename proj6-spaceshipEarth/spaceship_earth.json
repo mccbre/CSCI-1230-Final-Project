@@ -23,6 +23,26 @@
             ]
         },
         {
+            "translate": [-10, 8, 12],
+            "lights": [
+                {
+                    "type": "point",
+                    "color": [0.3, 0.6, 2.0],
+                    "attenuationCoeff": [1.0, 0.02, 0.005]
+                }
+            ]
+        },
+        {
+            "translate": [10, 8, 12],
+            "lights": [
+                {
+                    "type": "point",
+                    "color": [2.0, 0.2, 1.2],
+                    "attenuationCoeff": [1.0, 0.02, 0.005]
+                }
+            ]
+        },
+        {
             "translate": [0, 23, 0],
             "groups": [
                 {
@@ -33,7 +53,8 @@
                             "ambient": [0.30, 0.32, 0.36],
                             "diffuse": [0.60, 0.63, 0.68],
                             "specular": [0.70, 0.70, 0.70],
-                            "shininess": 30
+                            "shininess": 30,
+                            "emissive": [1.0, 1.0, 1.0]
                         }
                     ]
                 }

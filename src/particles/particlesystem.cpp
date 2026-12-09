@@ -1,6 +1,9 @@
 #include "particlesystem.h"
 #include "../utils/shaderloader.h"
 #include <cmath>
+constexpr float FIREWORK_SCALE = 5.f;
+constexpr float PARTICLE_SIZE_SCALE = 3.f;
+constexpr float EXPLOSION_SCALE = 2.f;
 
 void ParticleSystem::initialize(int maxParticles) {
     m_maxParticles = maxParticles;
@@ -58,7 +61,7 @@ void ParticleSystem::update(float deltaTime) {
         p.life -= deltaTime;
         if (p.life <= 0.f) continue; // just died
 
-        p.velocity += m_gravity * deltaTime;
+        p.velocity += m_gravity * FIREWORK_SCALE * deltaTime;
         p.velocity *= dragFactor;
         p.position += p.velocity * deltaTime;
 
@@ -79,7 +82,7 @@ void ParticleSystem::update(float deltaTime) {
         m_instanceData.push_back(p.position.x);
         m_instanceData.push_back(p.position.y);
         m_instanceData.push_back(p.position.z);
-        m_instanceData.push_back(p.size);
+        m_instanceData.push_back(p.size * FIREWORK_SCALE * PARTICLE_SIZE_SCALE);
         m_instanceData.push_back(p.color.r * fade);
         m_instanceData.push_back(p.color.g * fade);
         m_instanceData.push_back(p.color.b * fade);
@@ -91,7 +94,7 @@ void ParticleSystem::update(float deltaTime) {
     for (const TrailSpawn &t : m_trailSpawns) {
         Particle &s = spawnParticle();
         s.position = t.position;
-        s.velocity = t.velocity + randomDirection() * 0.2f;
+        s.velocity = t.velocity + randomDirection() * 0.2f * FIREWORK_SCALE;
         s.color = t.color;
         s.size = 0.04f;
         s.maxLife = randomFloat(0.3f, 0.6f);
@@ -128,7 +131,10 @@ void ParticleSystem::spewForth(const glm::vec3 &center, int count, const glm::ve
     for (int i = 0; i < count; i++) {
         Particle &p = spawnParticle();
         p.position = center;
-        p.velocity = randomDirection() * speed * randomFloat(0.6f, 1.f);
+        // p.velocity = randomDirection() * speed * randomFloat(0.6f, 1.f);
+        glm::vec3 dir = randomDirection();
+        dir.z *= 0.2f;
+        p.velocity = dir * speed * randomFloat(0.6f, 1.f);
         p.color = color;
         p.size = 0.08f;
         p.maxLife = life * randomFloat(0.7f, 1.f);
@@ -148,22 +154,28 @@ glm::vec3 ParticleSystem::randomDirection() {
     float r = std::sqrt(1.f - z * z);
     return glm::vec3(r * std::cos(theta), r * std::sin(theta), z);
 }
-void ParticleSystem::draw(const Camera &camera, GLuint sceneDepth, const ParticleFog &fog) {
+void ParticleSystem::draw(const Camera &camera, GLuint sceneDepth, const ParticleFog &fog ) {
+    draw(camera.getViewMatrix(), camera.getProjectionMatrix(), sceneDepth, fog);
+}
+
+void ParticleSystem::draw(const glm::mat4 &view, const glm::mat4 &proj,GLuint sceneDepth, const ParticleFog &fog) {
     if (m_liveCount == 0) return;
 
+    (void)sceneDepth;
+
     glUseProgram(m_shader);
-    glUniformMatrix4fv(glGetUniformLocation(m_shader, "view"), 1, GL_FALSE, &camera.getViewMatrix()[0][0]);
-    glUniformMatrix4fv(glGetUniformLocation(m_shader, "proj"), 1, GL_FALSE, &camera.getProjectionMatrix()[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "view"), 1, GL_FALSE, &view[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(m_shader, "proj"), 1, GL_FALSE, &proj[0][0]);
 
     // epcot: this runs in the composite pass, which has no depth buffer of its own,
     // so the shader compares against the scene's depth texture by hand
-    GLint viewport[4];
-    glGetIntegerv(GL_VIEWPORT, viewport);
-    glUniform4f(glGetUniformLocation(m_shader, "viewportRect"), viewport[0], viewport[1], viewport[2], viewport[3]);
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, sceneDepth);
-    glUniform1i(glGetUniformLocation(m_shader, "sceneDepth"), 1);
-    glActiveTexture(GL_TEXTURE0);
+    // GLint viewport[4];
+    // glGetIntegerv(GL_VIEWPORT, viewport);
+    // glUniform4f(glGetUniformLocation(m_shader, "viewportRect"), viewport[0], viewport[1], viewport[2], viewport[3]);
+    // glActiveTexture(GL_TEXTURE1);
+    // glBindTexture(GL_TEXTURE_2D, sceneDepth);
+    // glUniform1i(glGetUniformLocation(m_shader, "sceneDepth"), 1);
+    // glActiveTexture(GL_TEXTURE0);
 
     glUniform1i(glGetUniformLocation(m_shader, "fogEnabled"), fog.enabled);
     glUniform1i(glGetUniformLocation(m_shader, "fogMode"), fog.mode);
@@ -176,11 +188,21 @@ void ParticleSystem::draw(const Camera &camera, GLuint sceneDepth, const Particl
     glBufferData(GL_ARRAY_BUFFER, m_instanceData.size() * sizeof(GLfloat), m_instanceData.data(), GL_DYNAMIC_DRAW);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 
+    // Depth testing
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LESS);
+    glDepthMask(GL_FALSE);
+    // glDisable(GL_BLEND);
     // add colors on top of the scene;
     //causes particles to brighten the screen making them glowy
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-    glDepthMask(GL_FALSE);
+    glBlendEquation(GL_FUNC_ADD);
+    glBlendFuncSeparate(
+        GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA,
+        GL_ZERO, GL_ONE
+        );
+
+
     glDisable(GL_CULL_FACE);
 
     glBindVertexArray(m_vao);
@@ -188,12 +210,17 @@ void ParticleSystem::draw(const Camera &camera, GLuint sceneDepth, const Particl
     glBindVertexArray(0);
 
     // put state back for the rest of the scene
-    glEnable(GL_CULL_FACE);
-    glDepthMask(GL_TRUE);
+    // Restore OpenGL state
     glDisable(GL_BLEND);
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, 0);
-    glActiveTexture(GL_TEXTURE0);
+    glBlendEquation(GL_FUNC_ADD);
+    glBlendFunc(GL_ONE, GL_ZERO);
+
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LESS);
+    glDepthMask(GL_TRUE);
+
+    glEnable(GL_CULL_FACE);
+
     glUseProgram(0);
 }
 
@@ -205,18 +232,18 @@ void ParticleSystem::cleanup() {
 }
 
 void ParticleSystem::launchFirework(const glm::vec3 &base) {
-    launchFirework(base, randomColor(), 300, 4.f, 1.6f, 1.5f);
+    launchFirework(base, randomColor(), 300, 4.f, 1.6f, 5.f);
 }
 
 void ParticleSystem::launchFirework(const glm::vec3 &base, const glm::vec4 &color, int count, float speed, float life, float spread, bool trails) {
     Rocket r;
     r.position = base;
-    if (spread > 0.f) r.position += glm::vec3(randomFloat(-spread, spread), 0.f, randomFloat(-spread, spread));
-    r.velocity = glm::vec3(randomFloat(-0.5f, 0.5f), randomFloat(7.f, 9.f), randomFloat(-0.5f, 0.5f));
+    if (spread > 0.f) r.position += glm::vec3(randomFloat(-spread, spread), 0.f, randomFloat(-spread, spread)) * FIREWORK_SCALE;
+    r.velocity = glm::vec3(randomFloat(-0.5f, 0.5f), randomFloat(7.f, 9.f), randomFloat(-0.5f, 0.5f)) * FIREWORK_SCALE;
     r.color = color;
     r.fuse = randomFloat(0.8f, 1.1f);
     r.count = count;
-    r.speed = speed;
+    r.speed = r.speed = speed * FIREWORK_SCALE * EXPLOSION_SCALE;
     r.life = life;
     r.trails = trails;
     m_rockets.push_back(r);
@@ -242,14 +269,14 @@ void ParticleSystem::updateRockets(float deltaTime) {
         }
 
         // rockets get gravity but no drag
-        r.velocity += m_gravity * deltaTime;
+        r.velocity += m_gravity * FIREWORK_SCALE * deltaTime;
         r.position += r.velocity * deltaTime;
 
         // short-lived sparks behind the rocket
         for (int j = 0; j < 2; j++) {
             Particle &p = spawnParticle();
             p.position = r.position;
-            p.velocity = randomDirection() * 0.3f;
+            p.velocity = randomDirection() * 0.3f * FIREWORK_SCALE;
             p.color = glm::vec4(1.f, 0.7f, 0.4f, 1.f);
             p.size = 0.05f;
             p.maxLife = randomFloat(0.2f, 0.4f);
@@ -260,7 +287,7 @@ void ParticleSystem::updateRockets(float deltaTime) {
         m_instanceData.push_back(r.position.x);
         m_instanceData.push_back(r.position.y);
         m_instanceData.push_back(r.position.z);
-        m_instanceData.push_back(0.12f);
+        m_instanceData.push_back(0.12f * FIREWORK_SCALE);
         m_instanceData.push_back(1.f);
         m_instanceData.push_back(0.9f);
         m_instanceData.push_back(0.7f);
@@ -295,7 +322,7 @@ void ParticleSystem::updateBurstLights(float deltaTime) {
         }
 
         // moves like a spark that started at rest = the middle of the burst
-        light.velocity += m_gravity * deltaTime;
+        light.velocity += m_gravity * FIREWORK_SCALE * deltaTime;
         light.velocity *= dragFactor;
         light.position += light.velocity * deltaTime;
     }
@@ -305,7 +332,7 @@ std::vector<SceneLightData> ParticleSystem::getLights() const {
     std::vector<SceneLightData> lights;
 
     // short range so only nearby surfaces light up
-    glm::vec3 falloff = glm::vec3(1.f, 0.3f, 0.3f);
+    glm::vec3 falloff = glm::vec3(1.f, 0.02f, 0.002f);
 
     // newest bursts first
     for (int i = (int)m_burstLights.size() - 1; i >= 0; i--) {
@@ -368,14 +395,18 @@ void ParticleSystem::clear() {
 }
 
 void ParticleSystem::launchBigFirework(const glm::vec3 &base) {
-    launchFirework(base, randomColor(), 50, 7.f, 2.2f, 1.5f, true);
+    launchFirework(base, randomColor(), 50, 7.f, 2.2f, 5.f, true);
 }
 
 void ParticleSystem::spewTrails(const glm::vec3 &center, int count, const glm::vec4 &color, float speed, float life) {
     for (int i = 0; i < count; i++) {
         Particle &p = spawnParticle();
         p.position = center;
-        p.velocity = randomDirection() * speed * randomFloat(0.8f, 1.f);
+        glm::vec3 dir = randomDirection();
+        dir.z *= 0.2f;
+
+        p.velocity = dir * speed * randomFloat(0.8f, 1.f);
+        // p.velocity = randomDirection() * speed * randomFloat(0.8f, 1.f);
         p.color = color;
         p.size = 0.12f;
         p.maxLife = life * randomFloat(0.8f, 1.f);

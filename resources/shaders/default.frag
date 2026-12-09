@@ -39,6 +39,8 @@ flat in vec3 matAmbient;
 flat in vec3 matDiffuse;
 flat in vec3 matSpecular;
 flat in float matShininess;
+flat in vec3 matEmissive;
+
 
 uniform vec3 cameraPosition;
 
@@ -51,6 +53,12 @@ uniform float time;
 uniform bool isWater;
 uniform sampler2D waterNormalMap;
 uniform sampler2D groundNormalMap;
+// ---------- Reflection -----
+uniform bool renderingReflection;
+uniform float waterHeight;
+uniform sampler2D reflectionTexture;
+uniform mat4 reflectionViewProj;
+uniform float gradingTime;
 
 // ---------- Shadow Mapping + Realtime Soft Shadows (Khadija) ----------
 uniform mat4 lightSpaceMatrix;
@@ -152,8 +160,43 @@ float shadowVisibility(vec3 Ngeo, vec3 L) {
     // Step 3: 7x7 PCF over that width
     return pcf(p.xy, depth, max(vec2(penumbraUV / 3.0), texel), 3);
 }
+float computeLEDMask(vec2 uv) {
+    vec2 A = vec2(0.0, 0.0);
+    vec2 B = vec2(1.0, 0.0);
+    vec2 C = vec2(0.5, 0.8660254);
 
+    float dA = distance(uv, A);
+    float dB = distance(uv, B);
+    float dC = distance(uv, C);
+
+    float d = min(dA, min(dB, dC));
+
+    return 1.0 - smoothstep(0.02, 0.08, d);
+}
+vec3 getEpcotColor(float height, float animationTime) {
+    height = clamp(height, 0.0, 1.0);
+
+    float t = 0.5 + 0.5 *
+        sin(height * 3.14159 - animationTime * 0.5);
+
+    vec3 bottomColor = vec3(1.5, 0.65, 0.02);
+    vec3 middleColor = vec3(0.45, 0.03, 1.2);
+    vec3 topColor = vec3(0.15, 0.35, 1.2);
+
+    if (t < 0.5) {
+        return mix(bottomColor, middleColor, t * 2.0);
+    }
+
+    return mix(middleColor, topColor, (t - 0.5) * 2.0);
+}
 void main() {
+    float nightFactor = smoothstep(0.3, 0.85, gradingTime);
+    // Remove geometry below the reflection plane
+    if (renderingReflection &&
+        worldPosition.y < waterHeight) {
+        discard;
+    }
+
     vec3 Ngeo = normalize(worldNormal);   // geometric normal (shadow bias)
     vec3 N = Ngeo;
     float seam = 1.0;
@@ -180,19 +223,23 @@ void main() {
     }
 
     vec3 V = normalize(cameraPosition - worldPosition);
-
-    vec3 color = ka * matAmbient;
+    float ambientStrength = mix(1.8, 1.0, nightFactor);
+    vec3 color = ka * matAmbient * ambientStrength;
 
     // Normal mapping on top of lagoon
     bool isWaterSurface = isWater && worldNormal.y > 0.9;
     if (isWaterSurface && normalMapping) {
         // 2 layers
-        vec2 uv1 = worldPosition.xz * 0.15 + time * vec2(0.03, 0.012);
-        vec2 uv2 = worldPosition.xz * 0.22 + time * vec2(0.02, 0.028);
+        vec2 uv1 = worldPosition.xz * 0.35 + time * vec2(0.03, 0.012);
+        vec2 uv2 = worldPosition.xz * 0.22 + time * vec2(-0.02, 0.028);
         vec3 n1 = texture(waterNormalMap, uv1).rgb * 2.0 - 1.0;
         vec3 n2 = texture(waterNormalMap, uv2).rgb * 2.0 - 1.0;
         // Combine layers
-        vec3 n = normalize(n1 + n2);
+        vec3 n = normalize(n1 + n2 * 0.6);
+        // Control ripple strength
+        float waveStrength = 0.35;
+        n = normalize(vec3(n.xy * waveStrength, n.z));
+
         N = normalize(vec3(n.x, n.z, n.y));
     }
 
@@ -206,7 +253,25 @@ void main() {
 
     for (int i = 0; i < numLights; i++) {
         Light light = lights[i];
+        if (light.type == LIGHT_DIRECTIONAL) {
+            vec3 dayLight = vec3(1.0, 0.96, 0.88);
+            vec3 nightLight = light.color;
 
+            light.color = mix(dayLight * 0.8,
+                              nightLight,
+                              nightFactor);
+        }
+        // Epcot environmental lights
+        if (light.type == LIGHT_POINT && (i == 3 || i == 4)) {
+            float height = clamp(
+                (light.position.y - 4.0) / 38.0,
+                0.0, 1.0
+            );
+
+            float phase = (i == 3) ? 0.0 : 1.5;
+
+            light.color = getEpcotColor(height, time + phase) * 1.5 * nightFactor;;
+        }
         vec3 L;              // surface -> light
         float intensity = 1.0;
 
@@ -232,12 +297,10 @@ void main() {
         float RdotV = max(dot(R, V), 0.0);
         // pow(0, y) is undefined for y <= 0, so only evaluate when RdotV > 0
         vec3 specular = (RdotV > 0.0) ? ks * matSpecular * pow(RdotV, matShininess) : vec3(0.0);
-
         // Shadow Mapping: only the shadow-casting light is occluded; ambient is untouched
         float vis = (shadowsEnabled && i == shadowLightIndex) ? shadowVisibility(Ngeo, L) : 1.0;
         color += vis * intensity * light.color * (diffuse + specular);
     }
-
     color *= mix(0.25, 1.0, seam);
 
     // Ground pavement
@@ -263,6 +326,57 @@ void main() {
         joint *= groutFade;
         color *= mottle * speckle * mix(1.0, 0.85, joint);
     }
+    vec3 emission = matEmissive;
 
-    fragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+    if (sphereMapping) {
+        float height = clamp(
+            (worldPosition.y - 4.0) / 38.0,
+            0.0, 1.0
+        );
+
+        emission *= getEpcotColor(height, time);
+
+        float ledMask = computeLEDMask(uv);
+
+        vec3 surfaceEmission = emission * 0.45;
+        vec3 ledEmission = emission * ledMask * 8.0;
+
+        color += (surfaceEmission + ledEmission) * nightFactor;
+    } else {
+        color += emission;
+    }
+    if (isWaterSurface && !renderingReflection) {
+
+        vec4 reflectionClip =
+            reflectionViewProj * vec4(worldPosition, 1.0);
+
+        vec2 reflectionUV = reflectionClip.xy / reflectionClip.w;
+
+        reflectionUV = reflectionUV * 0.5 + 0.5;
+
+        // Distort reflection using animated water normals
+        float distortionStrength = 0.035;
+
+        vec2 distortion = vec2( N.x * 0.065, N.z * 0.015);
+
+        reflectionUV += distortion;
+
+        // Prevent sampling outside the texture
+        reflectionUV = clamp(reflectionUV, 0.001, 0.999);
+
+        vec3 reflectionColor =
+            texture(reflectionTexture, reflectionUV).rgb;
+
+        // Reduce reflected HDR intensity
+        reflectionColor *= 0.75;
+
+        float NdotV = clamp(dot(N, V), 0.0, 1.0);
+        float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
+        float reflectionWeight = mix(0.5, 0.9, fresnel);
+        vec3 waterTint = vec3(0.015, 0.025, 0.06);
+
+        color = mix(color + waterTint, reflectionColor, reflectionWeight);
+    }
+
+    fragColor = vec4(max(color, vec3(0.0)), 1.0);
 }
