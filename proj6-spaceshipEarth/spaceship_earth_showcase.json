@@ -586,33 +586,8 @@
             52
           ],
           "primitives": [
-            {
-              "type": "lagoon",
-              "ambient": [
-                0.02,
-                0.06,
-                0.12
-              ],
-              "diffuse": [
-                0.05,
-                0.15,
-                0.3
-              ],
-              "specular": [
-                0.9,
-                0.9,
-                0.9
-              ],
-              "shininess": 80,
-              "textureFile": "proj6-spaceshipEarth/textures/flow_water.png",
-              "textureU": 0.06,
-              "textureV": 0.06,
-              "blend": 0.55,
-              "textureScroll": [
-                0.02,
-                0.05
-              ]
-            }
+            { "type": "lagoon", "ambient": [0.02, 0.06, 0.12], "diffuse": [0.05, 0.15, 0.3], "specular": [0.9, 0.9, 0.9], "shininess": 80,
+                        "textureFile": "scenes/textures/water_base.png", "textureU": 0.08, "textureV": 0.08, "blend": 0.7, "textureScroll": [0.02, 0.01] }
           ]
         }
       ]
