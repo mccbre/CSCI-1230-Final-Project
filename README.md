@@ -1,9 +1,18 @@
-<<<<<<< HEAD
-# Project 6: Final Project Gear Up
+# Spaceship Earthlings
+A real-time 3D graphics project developed for CSCI 1230. \
+Our project recreates Epcot and its surrounding landscape, featuring dynamic lighting and soft shadows, animated fireworks, realistic water reflections, procedural trees, and smooth day-to-night transitions
+## Features
+- Depth buffers, shadow mapping, and soft shadows (PCF & PCSS)
+- Post-processing pipeline, bloom, HDR, and color grading
+- Particle systems, fog, and scrolling textures
+- Instanced rendering, normal mapping, and L-system trees
+- Water reflections and animated camera paths
 
-The project handout can be found [here](https://cs1230.graphics/projects/final/gear-up/).
-=======
-# Project 5: Realtime
+## Technologies
+C++ · OpenGL · GLSL · Qt
 
-The project handout can be found [here](https://cs1230.graphics/projects/realtime/1).
->>>>>>> proj5/main
+## Team
+Khadija, Ya-Chi, Bryce, and McCormick
+
+## Demo
+
