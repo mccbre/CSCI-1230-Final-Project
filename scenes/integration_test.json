@@ -1,0 +1,1096 @@
+{
+  "name": "integration_test",
+  "globalData": {
+    "ambientCoeff": 0.5,
+    "diffuseCoeff": 0.6,
+    "specularCoeff": 0.5,
+    "transparentCoeff": 0
+  },
+  "cameraData": {
+    "position": [
+      9,
+      7,
+      11
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "focus": [
+      0,
+      0.5,
+      0
+    ],
+    "heightAngle": 45
+  },
+  "groups": [
+    {
+      "lights": [
+        {
+          "type": "directional",
+          "color": [
+            1,
+            0.95,
+            0.85
+          ],
+          "direction": [
+            -0.5,
+            -1,
+            -0.35
+          ]
+        }
+      ]
+    },
+    {
+      "translate": [
+        0,
+        -0.05,
+        0
+      ],
+      "scale": [
+        16,
+        0.1,
+        16
+      ],
+      "primitives": [
+        {
+          "type": "cube",
+          "ambient": [
+            0.1375,
+            0.1375,
+            0.125
+          ],
+          "diffuse": [
+            0.55,
+            0.55,
+            0.5
+          ],
+          "specular": [
+            0.1,
+            0.1,
+            0.1
+          ],
+          "shininess": 5
+        }
+      ]
+    },
+    {
+      "name": "instanced spheres",
+      "groups": [
+        {
+          "translate": [
+            -4,
+            0.5,
+            -4
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.075,
+                0.1,
+                0.225
+              ],
+              "diffuse": [
+                0.3,
+                0.4,
+                0.9
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            -4,
+            0.5,
+            -2
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.075,
+                0.1,
+                0.19
+              ],
+              "diffuse": [
+                0.3,
+                0.4,
+                0.76
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            -4,
+            0.5,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.075,
+                0.1,
+                0.155
+              ],
+              "diffuse": [
+                0.3,
+                0.4,
+                0.62
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            -4,
+            0.5,
+            2
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.075,
+                0.1,
+                0.12
+              ],
+              "diffuse": [
+                0.3,
+                0.4,
+                0.48
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            -4,
+            0.5,
+            4
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.075,
+                0.1,
+                0.08499999999999999
+              ],
+              "diffuse": [
+                0.3,
+                0.4,
+                0.33999999999999997
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            -2,
+            0.5,
+            -4
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.11,
+                0.1,
+                0.225
+              ],
+              "diffuse": [
+                0.44,
+                0.4,
+                0.9
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            -2,
+            0.5,
+            -2
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.11,
+                0.1,
+                0.19
+              ],
+              "diffuse": [
+                0.44,
+                0.4,
+                0.76
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            -2,
+            0.5,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.11,
+                0.1,
+                0.155
+              ],
+              "diffuse": [
+                0.44,
+                0.4,
+                0.62
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            -2,
+            0.5,
+            2
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.11,
+                0.1,
+                0.12
+              ],
+              "diffuse": [
+                0.44,
+                0.4,
+                0.48
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            -2,
+            0.5,
+            4
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.11,
+                0.1,
+                0.08499999999999999
+              ],
+              "diffuse": [
+                0.44,
+                0.4,
+                0.33999999999999997
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            0,
+            0.5,
+            -4
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.14500000000000002,
+                0.1,
+                0.225
+              ],
+              "diffuse": [
+                0.5800000000000001,
+                0.4,
+                0.9
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            0,
+            0.5,
+            -2
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.14500000000000002,
+                0.1,
+                0.19
+              ],
+              "diffuse": [
+                0.5800000000000001,
+                0.4,
+                0.76
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            0,
+            0.5,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.14500000000000002,
+                0.1,
+                0.155
+              ],
+              "diffuse": [
+                0.5800000000000001,
+                0.4,
+                0.62
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            0,
+            0.5,
+            2
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.14500000000000002,
+                0.1,
+                0.12
+              ],
+              "diffuse": [
+                0.5800000000000001,
+                0.4,
+                0.48
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            0,
+            0.5,
+            4
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.14500000000000002,
+                0.1,
+                0.08499999999999999
+              ],
+              "diffuse": [
+                0.5800000000000001,
+                0.4,
+                0.33999999999999997
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            2,
+            0.5,
+            -4
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.18,
+                0.1,
+                0.225
+              ],
+              "diffuse": [
+                0.72,
+                0.4,
+                0.9
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            2,
+            0.5,
+            -2
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.18,
+                0.1,
+                0.19
+              ],
+              "diffuse": [
+                0.72,
+                0.4,
+                0.76
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            2,
+            0.5,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.18,
+                0.1,
+                0.155
+              ],
+              "diffuse": [
+                0.72,
+                0.4,
+                0.62
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            2,
+            0.5,
+            2
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.18,
+                0.1,
+                0.12
+              ],
+              "diffuse": [
+                0.72,
+                0.4,
+                0.48
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            2,
+            0.5,
+            4
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.18,
+                0.1,
+                0.08499999999999999
+              ],
+              "diffuse": [
+                0.72,
+                0.4,
+                0.33999999999999997
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            4,
+            0.5,
+            -4
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.21500000000000002,
+                0.1,
+                0.225
+              ],
+              "diffuse": [
+                0.8600000000000001,
+                0.4,
+                0.9
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            4,
+            0.5,
+            -2
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.21500000000000002,
+                0.1,
+                0.19
+              ],
+              "diffuse": [
+                0.8600000000000001,
+                0.4,
+                0.76
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            4,
+            0.5,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.21500000000000002,
+                0.1,
+                0.155
+              ],
+              "diffuse": [
+                0.8600000000000001,
+                0.4,
+                0.62
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            4,
+            0.5,
+            2
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.21500000000000002,
+                0.1,
+                0.12
+              ],
+              "diffuse": [
+                0.8600000000000001,
+                0.4,
+                0.48
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            4,
+            0.5,
+            4
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "primitives": [
+            {
+              "type": "sphere",
+              "ambient": [
+                0.21500000000000002,
+                0.1,
+                0.08499999999999999
+              ],
+              "diffuse": [
+                0.8600000000000001,
+                0.4,
+                0.33999999999999997
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "scrolling texture",
+      "translate": [
+        0,
+        1.5,
+        6
+      ],
+      "scale": [
+        3,
+        3,
+        0.3
+      ],
+      "primitives": [
+        {
+          "type": "cube",
+          "ambient": [
+            0.2,
+            0.2,
+            0.2
+          ],
+          "diffuse": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "specular": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "shininess": 20,
+          "textureFile": "CHANGE_ME.png",
+          "textureU": 1,
+          "textureV": 1,
+          "blend": 1.0,
+          "textureScroll": [
+            0.25,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tall cylinders (long shadows)",
+      "groups": [
+        {
+          "translate": [
+            -4,
+            1.5,
+            -6.5
+          ],
+          "scale": [
+            0.5,
+            3,
+            0.5
+          ],
+          "primitives": [
+            {
+              "type": "cylinder",
+              "ambient": [
+                0.2,
+                0.0875,
+                0.075
+              ],
+              "diffuse": [
+                0.8,
+                0.35,
+                0.3
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            0,
+            1.5,
+            -6.5
+          ],
+          "scale": [
+            0.5,
+            3,
+            0.5
+          ],
+          "primitives": [
+            {
+              "type": "cylinder",
+              "ambient": [
+                0.2,
+                0.0875,
+                0.075
+              ],
+              "diffuse": [
+                0.8,
+                0.35,
+                0.3
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        },
+        {
+          "translate": [
+            4,
+            1.5,
+            -6.5
+          ],
+          "scale": [
+            0.5,
+            3,
+            0.5
+          ],
+          "primitives": [
+            {
+              "type": "cylinder",
+              "ambient": [
+                0.2,
+                0.0875,
+                0.075
+              ],
+              "diffuse": [
+                0.8,
+                0.35,
+                0.3
+              ],
+              "specular": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "shininess": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "firework launchers",
+      "groups": [
+        {
+          "translate": [
+            -5,
+            0,
+            -5
+          ],
+          "fireworks": [
+            {
+              "interval": 2.0,
+              "count": 120,
+              "speed": 6,
+              "life": 1.8,
+              "color": [
+                1,
+                0.4,
+                0.2
+              ]
+            }
+          ]
+        },
+        {
+          "translate": [
+            5,
+            0,
+            -5
+          ],
+          "fireworks": [
+            {
+              "interval": 3.0,
+              "count": 200,
+              "speed": 7,
+              "life": 2.2,
+              "trails": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1191,17 +1191,31 @@ void Realtime::loadScene() {
     if (settings.lsystemTrees) addLSystemTrees(scenePlants);
 
     // Shadow Mapping: scene bounds (to fit the light frustum) + which light casts shadows
+
+
+    // Fit the shadow map to the shadow CASTERS. Huge flat receivers (the 2400-unit
+    // ground plane, the lagoon) are skipped: including them spreads the map's texels
+    // over kilometres of empty ground and the shadows turn into giant blocks.
+    // Receivers outside the map read the border depth (1.0), so they're simply lit.
     m_sceneCenter = glm::vec3(0.f);
     m_sceneRadius = 1.f;
-    if (!m_objects.empty()) {
-        glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
-        for (const DrawObject &o : m_objects) {
-            lo = glm::min(lo, o.center - glm::vec3(o.radius));
-            hi = glm::max(hi, o.center + glm::vec3(o.radius));
-        }
+    glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+    int casters = 0;
+    for (const DrawObject &o : m_objects) {
+        glm::vec3 s(glm::length(glm::vec3(o.modelMatrix[0])),
+                    glm::length(glm::vec3(o.modelMatrix[1])),
+                    glm::length(glm::vec3(o.modelMatrix[2])));
+        float smallest = std::min({s.x, s.y, s.z}), largest = std::max({s.x, s.y, s.z});
+        if (smallest < 0.01f * largest) continue;   // flat plane: receives shadows, casts none
+        lo = glm::min(lo, o.center - glm::vec3(o.radius));
+        hi = glm::max(hi, o.center + glm::vec3(o.radius));
+        casters++;
+    }
+    if (casters > 0) {
         m_sceneCenter = 0.5f * (lo + hi);
         m_sceneRadius = 0.5f * glm::length(hi - lo);
     }
+
     m_shadowLightIndex = -1;
     int usableLights = std::min(int(m_renderData.lights.size()), kMaxLights);
     for (LightType wanted : {LightType::LIGHT_DIRECTIONAL, LightType::LIGHT_SPOT}) {
