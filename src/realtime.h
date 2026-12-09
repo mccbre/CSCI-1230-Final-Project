@@ -37,6 +37,13 @@ public:
     void settingsChanged();
     void saveViewportImage(std::string filePath);
 
+    // ---- Record mode (main.cpp --record): fixed time step, scripted camera
+    void setManualTime(bool on) { m_manualTime = on; }
+    void advance(float dt);
+    void startCameraPath();
+    void setCameraPose(const glm::vec3 &pos, const glm::vec3 &look);
+    void launchFireworkAt(const glm::vec3 &pos, bool big);
+
     std::function<void()> onTogglesChanged;
     bool isCameraPathPlaying() const { return m_cameraPath. isPlaying(); }
     void setCameraPathPlaying(bool play);
@@ -188,6 +195,7 @@ private:
     GLuint m_waterNormalMap = 0;
     GLuint m_groundNormalMap = 0;
     float m_seconds = 0.f;
+    bool m_manualTime = false;   // record mode: only advance() moves time
     bool m_glInitialized = false, m_sceneLoaded = false;
     TessellationKey m_tessKey;
     GLuint m_shader = 0;

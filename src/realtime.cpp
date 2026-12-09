@@ -1486,6 +1486,7 @@ void Realtime::timerEvent(QTimerEvent *event) {
     int elapsedms   = m_elapsedTimer.elapsed();
     float deltaTime = elapsedms * 0.001f;
     m_elapsedTimer.restart();
+    if (m_manualTime) return;   // record mode drives time itself
     m_seconds += deltaTime;
     // Bryce: fireworks keep animating even while the camera path plays
     if (settings.particlesEnabled) m_particles.update(deltaTime);
@@ -1682,3 +1683,28 @@ void Realtime::uploadFireworkLights() {
 }
 
 //  END OF BRYCE
+
+// ================== Record mode (main.cpp --record)
+void Realtime::advance(float dt) {
+    m_seconds += dt;
+    if (settings.particlesEnabled) m_particles.update(dt);
+    if (m_cameraPath.isPlaying()) {
+        m_cameraPath.update(dt);
+        glm::vec3 look = m_cameraPath.orientation() * glm::vec3(0.f, 0.f, -1.f);
+        m_camera.setPose(m_cameraPath.position(), look);
+    }
+}
+
+void Realtime::startCameraPath() {
+    if (m_sceneLoaded) m_cameraPath.start();
+}
+
+void Realtime::setCameraPose(const glm::vec3 &pos, const glm::vec3 &look) {
+    m_cameraPath.stop();
+    m_camera.setPose(pos, look);
+}
+
+void Realtime::launchFireworkAt(const glm::vec3 &pos, bool big) {
+    if (big) m_particles.launchBigFirework(pos);
+    else m_particles.launchFirework(pos);
+}
