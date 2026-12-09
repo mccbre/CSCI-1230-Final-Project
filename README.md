@@ -12,7 +12,9 @@ Our project recreates Epcot and its surrounding landscape, featuring dynamic lig
 C++ · OpenGL · GLSL · Qt
 
 ## Team
-Khadija, Ya-Chi, Bryce, and McCormick
+<a href="https://github.com/mccbre/CSCI-1230-Final-Project/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=mccbre/CSCI-1230-Final-Project" />
+</a>
 
 ## Demo
 
