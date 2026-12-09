@@ -12,6 +12,7 @@
 #include <QOpenGLWidget>
 #include <QTime>
 #include <QTimer>
+#include <functional>
 
 #include <array>
 #include <map>        // Bryce SCROLL
@@ -35,6 +36,13 @@ public:
     void sceneChanged();
     void settingsChanged();
     void saveViewportImage(std::string filePath);
+
+    std::function<void()> onTogglesChanged;
+    bool isCameraPathPlaying() const { return m_cameraPath. isPlaying(); }
+    void setCameraPathPlaying(bool play);
+    void restartCameraPath();
+    void setInstancing(bool on);
+    void setLSystemTrees(bool on);
 
 public slots:
     void tick(QTimerEvent* event);                      // Called once per tick of m_timer

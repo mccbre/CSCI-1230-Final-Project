@@ -59,6 +59,13 @@ private:
     QDoubleSpinBox *lightSizeBox;
     QCheckBox *frameTimeBox;
 
+    QCheckBox *normalMapBox;
+    QCheckBox *instancingBox;
+    QCheckBox *treesBox;
+    QCheckBox *pathPlayBox;
+    QPushButton *pathRestartButton;
+    void syncToggles();
+
     // Bryce FOG
     QCheckBox *fogBox;
     QComboBox *fogModeBox;

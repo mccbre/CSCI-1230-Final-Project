@@ -170,16 +170,52 @@ void MainWindow::initialize() {
 
     vLayout->addWidget(uploadFile);
     vLayout->addWidget(saveImage);
-    vLayout->addWidget(tesselation_label);
-    vLayout->addWidget(param1_label);
-    vLayout->addWidget(p1Layout);
-    vLayout->addWidget(param2_label);
-    vLayout->addWidget(p2Layout);
-    vLayout->addWidget(camera_label);
-    vLayout->addWidget(near_label);
-    vLayout->addWidget(nearLayout);
-    vLayout->addWidget(far_label);
-    vLayout->addWidget(farLayout);
+
+    QLabel *final_label = new QLabel();
+    final_label->setText("Final Project");
+    final_label->setFont(font);
+    normalMapBox = new QCheckBox("Normal Mapping (N)");
+    instancingBox = new QCheckBox("Instanced Rendering (I)");
+    treesBox = new QCheckBox("L-System Trees (G)");
+    QLabel *path_label = new QLabel("Camera Path");
+    path_label->setFont(font);
+    pathPlayBox = new QCheckBox ("Play camera path (P)");
+    pathRestartButton = new QPushButton("Reload path and restart (R)");
+    QLabel *controls_label = new QLabel(
+        "W/A/S/D: Move Space/Ctrl: up/down\n"
+        "Drag: Look around (when path is paused)\n"
+        "K: Print camera position for the path file\n"
+        "F / B: Launch firework / big firework");
+    controls_label->setWordWrap(true);
+    for (QWidget *w : std::initializer_list<QWidget *>{normalMapBox, instancingBox, treesBox, pathPlayBox, pathRestartButton}) {
+        w->setFocusPolicy(Qt::NoFocus);
+    }
+    vLayout->addWidget(final_label);
+    vLayout->addWidget (normalMapBox);
+    vLayout->addWidget(instancingBox);
+    vLayout->addWidget(treesBox);
+    vLayout->addWidget(path_label);
+    vLayout->addWidget(pathPlayBox);
+    vLayout->addWidget(pathRestartButton);
+    vLayout->addWidget(controls_label);
+    // PARTICLES BS
+    particlesBox = new QCheckBox("Particles / fireworks (F, B to launch)");
+    particlesBox->setChecked(settings.particlesEnabled);
+    vLayout->addWidget(particlesBox);
+    // NO MORE BRYCCE
+    realtime->onTogglesChanged = [this] { syncToggles(); };
+    syncToggles ();
+
+    // vLayout->addWidget(tesselation_label);
+    // vLayout->addWidget(param1_label);
+    // vLayout->addWidget(p1Layout);
+    // vLayout->addWidget(param2_label);
+    // vLayout->addWidget(p2Layout);
+    // vLayout->addWidget(camera_label);
+    // vLayout->addWidget(near_label);
+    // vLayout->addWidget(nearLayout);
+    // vLayout->addWidget(far_label);
+    // vLayout->addWidget(farLayout);
 
     // From old Project 6
     // vLayout->addWidget(filters_label);
@@ -187,18 +223,14 @@ void MainWindow::initialize() {
     // vLayout->addWidget(filter2);
 
     // Extra Credit:
-    vLayout->addWidget(ec_label);
-    vLayout->addWidget(ec1);
-    vLayout->addWidget(ec2);
-    vLayout->addWidget(ec3);
-    vLayout->addWidget(ec4);
+    // vLayout->addWidget(ec_label);
+    // vLayout->addWidget(ec1);
+    // vLayout->addWidget(ec2);
+    // vLayout->addWidget(ec3);
+    // vLayout->addWidget(ec4);
 
-    QLabel *final_label = new QLabel();
-    final_label->setText("Final Project");
-    final_label->setFont(font);
     depthView = new QCheckBox();
     depthView->setText(QStringLiteral("Depth Buffer View"));
-    vLayout->addWidget(final_label);
     vLayout->addWidget(depthView);
     postProcessView = new QCheckBox();
     postProcessView->setText(QStringLiteral("Post Processing View"));
@@ -299,13 +331,6 @@ void MainWindow::initialize() {
     vLayout->addWidget(fogEndBox);
     vLayout->addWidget(new QLabel("Fog density (exponential):"));
     vLayout->addWidget(fogDensityBox);
-
-
-    // PARTICLES BS
-    particlesBox = new QCheckBox("Particles / fireworks (F, B to launch)");
-    particlesBox->setChecked(settings.particlesEnabled);
-    vLayout->addWidget(particlesBox);
-    // NO MORE BRYCCE
 
     connectUIElements();
 
@@ -415,6 +440,7 @@ void MainWindow::onUploadFile() {
     std::cout << "Loaded scenefile: \"" << configFilePath.toStdString() << "\"." << std::endl;
 
     realtime->sceneChanged();
+    syncToggles();
 }
 
 void MainWindow::onSaveImage() {
@@ -508,6 +534,17 @@ void MainWindow::connectFinalProject() {
 
 
     auto changed = [this] { realtime->settingsChanged(); };
+    connect(normalMapBox, &QCheckBox::clicked, this, [=] (bool on) {settings.normalMapping = on; changed(); });
+    connect(instancingBox, &QCheckBox::clicked, this, [=] (bool on) { realtime->setInstancing(on); changed(); });
+    connect(treesBox, &QCheckBox:: clicked, this, [=] (bool on) { realtime->setLSystemTrees (on); });
+    connect(pathPlayBox, &QCheckBox:: clicked, this, [=] (bool on) {
+        realtime->setCameraPathPlaying(on);
+        syncToggles();
+    });
+    connect(pathRestartButton, &QPushButton::clicked, this, [=] {
+        realtime->restartCameraPath();
+        syncToggles();
+    });
     connect(shadowsBox, &QCheckBox::clicked, this, [=](bool on) { settings.shadowsEnabled = on; changed(); });
     connect(shadowResBox, &QComboBox::currentIndexChanged, this, [=](int) {
         settings.shadowMapResolution = shadowResBox->currentData().toInt(); changed(); });
@@ -581,4 +618,11 @@ void MainWindow::onBloomThresholdChanged(int value)
 {
     settings.bloomThreshold = value / 100.f;
     realtime->settingsChanged();
+}
+
+void MainWindow:: syncToggles() {
+    normalMapBox->setChecked(settings.normalMapping);
+    instancingBox->setChecked(settings.instancing);
+    treesBox->setChecked(settings.lsystemTrees);
+    pathPlayBox->setChecked(realtime->isCameraPathPlaying());
 }

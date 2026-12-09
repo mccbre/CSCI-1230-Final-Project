@@ -487,13 +487,15 @@ void Realtime::renderScenePass() {
     m_frameCount++;
     // Print every second
     if (m_fpsTimer.elapsed() >= 1000) {
-        double seconds = m_fpsTimer.elapsed() / 1000.0;
-        int frames = std::max(m_frameCount, 1);
-        std::cout << "FPS " << int(m_frameCount / seconds)
-                  << " | " << m_objects.size() << " objects, "
-                  << m_drawCalls / frames << " draw calls/frame, "
-                  << m_renderMs / frames << " ms CPU/frame"
-                  << (settings.instancing ? " [instanced]" : " [one by one]") << std::endl;
+        if (settings.printFrameTime) {
+            double seconds = m_fpsTimer.elapsed()/1000.0;
+            int frames = std::max (m_frameCount, 1);
+            std::cout << "FPS " << int(m_frameCount / seconds)
+                      << " | " << m_objects. size() << " objects, "
+                      << m_drawCalls / frames << " draw calls/frame, "
+                      << m_renderMs / frames << " ms CPU/frame"
+                      << (settings. instancing ? " [instanced]": " [one by one]") << std::endl;
+        }
         m_frameCount = 0;
         m_drawCalls = 0;
         m_renderMs = 0.0;
@@ -1382,60 +1384,53 @@ void Realtime::setupCameraPath() {
               << ", loop takes " << m_cameraPath.loopDuration() << " s" << std::endl;
 }
 
+void Realtime:: setCameraPathPlaying(bool play) {
+    if (!m_sceneLoaded) return;
+    if (play) m_cameraPath.start();
+    else m_cameraPath.stop();
+}
+
+void Realtime:: restartCameraPath() {
+    if (!m_sceneLoaded) return;
+    setupCameraPath();
+    m_cameraPath.start();
+}
+void Realtime:: setInstancing(bool on) {
+    settings.instancing = on;
+    m_instancesDirty = true;
+}
+void Realtime:: setLSystemTrees (bool on) {
+    settings.lsystemTrees = on;
+    sceneChanged ();
+}
+
 // ================== Camera Movement!
 
 void Realtime::keyPressEvent(QKeyEvent *event) {
     m_keyMap[Qt::Key(event->key())] = true;
-
-    // Play switch
-    if (event->key() == Qt::Key_P && !event->isAutoRepeat() && m_sceneLoaded) {
-        if (m_cameraPath.isPlaying()) m_cameraPath.stop();
-        else m_cameraPath.start();
-    }
-
-    // Rebuild path
-    if (event->key() == Qt::Key_R && !event->isAutoRepeat() && m_sceneLoaded) {
-        setupCameraPath();
-        m_cameraPath.start();
-    }
-
-    // Print camera position
-    if (event->key() == Qt::Key_K && !event->isAutoRepeat() && m_sceneLoaded) {
-        glm::vec3 offset = (m_camera.getPosition() - m_pathCenter) / m_pathRadius;
-        std::cout << offset.x << " " << offset.y << " " << offset.z << std::endl;
-    }
-
-    // Instanced rendering switch
-    if (event->key() == Qt::Key_I  && !event->isAutoRepeat()) {
-        settings.instancing = !settings.instancing;
-        std::cout << "Instancing " << (settings.instancing ? "ON" : "OFF") << std::endl;
-    }
-
-    // Normal mapping switch
-    if (event->key() == Qt::Key_N && !event->isAutoRepeat()) {
-        settings.normalMapping = !settings.normalMapping;
-        std::cout << "Normal mapping " << (settings.normalMapping ? "ON" : "OFF") << std::endl;
-    }
-
-    // L-system switch
-    if (event->key() == Qt::Key_G && !event->isAutoRepeat() && m_sceneLoaded) {
-        settings.lsystemTrees = !settings.lsystemTrees;
-        std::cout << "L-system trees " << (settings.lsystemTrees ? "ON" : "OFF") << std::endl;
-        sceneChanged();
-    }
+    if (event->isAutoRepeat()) return;
 
     // ---------- Particle Systems (Bryce) ----------
     // F: firework, B: big firework with trails (McCormick uses P R K I N G)
     glm::vec3 launchPos = m_pathCenter + glm::vec3(0.f, 10.f, 0.f);
 
-    m_particles.launchFirework(launchPos);
-    if (event->key() == Qt::Key_F && !event->isAutoRepeat()) {
-        m_particles.launchFirework(launchPos);
+    switch (event->key()) {
+        case Qt::Key_P: setCameraPathPlaying(!isCameraPathPlaying()); break;
+        case Qt::Key_R: restartCameraPath(); break;
+        case Qt::Key_I: setInstancing(!settings.instancing); break;
+        case Qt::Key_N: settings.normalMapping = !settings.normalMapping; break;
+        case Qt::Key_G: setLSystemTrees(!settings.lsystemTrees); break;
+        case Qt::Key_K:
+            if (m_sceneLoaded) {
+                glm::vec3 offset = (m_camera.getPosition() - m_pathCenter) / m_pathRadius;
+                std::cout << offset.x << " " << offset.y << " " << offset.z << std::endl;
+            }
+            return;
+        case Qt::Key_F: m_particles.launchFirework(launchPos); return;
+        case Qt::Key_B: m_particles.launchBigFirework(launchPos); return;
+        default: return;
     }
-    if (event->key() == Qt::Key_B && !event->isAutoRepeat()) {
-        m_particles.launchBigFirework(launchPos);
-    }
-    // ---------- end Particle Systems ----------
+    if (onTogglesChanged) onTogglesChanged();
 }
 
 void Realtime::keyReleaseEvent(QKeyEvent *event) {
