@@ -1,4 +1,4 @@
-# Spaceship Earthlings
+# CSCI 1230 Final Project
 A real-time 3D graphics project developed for CSCI 1230. \
 Our project recreates Epcot and its surrounding landscape, featuring dynamic lighting and soft shadows, animated fireworks, realistic water reflections, procedural trees, and smooth day-to-night transitions
 ## Features
